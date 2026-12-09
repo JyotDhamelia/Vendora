@@ -1,148 +1,140 @@
-# Vendora
+# Vendora — Multi-Vendor E-Commerce Marketplace
 
-A full-stack multi-vendor e-commerce marketplace built with the **MERN** stack (**MongoDB**, **Express**, **React**, **Node.js**), **Material UI v6**, **Razorpay** (INR checkout), and **Cloudinary** image storage.
+A full-stack multi-vendor e-commerce platform built with the **MERN** stack (**MongoDB**, **Express**, **React**, **Node.js**), **Material UI v6**, **Razorpay** (INR checkout), and **Cloudinary** media storage — connecting customers and independent vendors in a responsive, modern storefront.
 
 ---
 
-## Features
+## Architecture
 
-- **Customer Storefront:** Browse featured products, new arrivals, categories, and vendor shops; search across products, shops, and categories; quick-view modal and full product detail pages.
-- **Cart & Checkout:** Persistent shopping cart, Cash on Delivery (COD), and **Razorpay** online payments (UPI, Cards, NetBanking, Wallets) with server-side HMAC-SHA256 signature verification.
-- **Order Tracking:** Customer order history (`/orders`) and vendor order fulfillment (`/vendor/orders`) with status filtering.
-- **Vendor Portal:** Create and manage a shop (`/my-shop`, `/create-shop`, `/edit-shop/:shopId`), add/edit/toggle/delete products (`/my-products`, `/add-product`), and upload shop logos and product images directly to **Cloudinary**.
-- **Responsive Design:** Adaptive layouts across mobile, tablet, laptop, MacBook, and desktop viewports with a mobile navigation drawer and lazy-loaded routes.
+```text
+Vendora/
+├── client/                     # React 18 + Material UI v6 frontend
+│   ├── public/                 # Static assets & HTML shell
+│   └── src/
+│       ├── api/                # Centralized Axios client & auth interceptors
+│       ├── app/                # Lazy-loaded route definitions (AppRoutes.js)
+│       ├── components/         # Navbar, Footer, Cart drawer, Cards, Common UI
+│       ├── context/            # AuthContext, CartContext, SearchContext
+│       ├── hooks/              # Responsive breakpoint hooks
+│       ├── pages/              # Storefront, Auth, Checkout, Orders, Vendor Dashboard
+│       ├── theme/              # Modular MUI palette, typography & component overrides
+│       └── utils/              # INR currency formatter & media URL resolver
+└── server/                     # Node.js + Express + Mongoose REST API
+    ├── config/                 # MongoDB connection & Multer memory-storage config
+    ├── controllers/            # Route controller handlers
+    ├── middleware/             # JWT auth, admin guard, asyncHandler, errorHandler
+    ├── models/                 # User, Shop, Product, Cart, Order, Category, Banner, ShopRating
+    ├── routes/                 # Modular Express routers (/api/*)
+    ├── scripts/                # Database seed & reset utilities
+    ├── services/               # Cloudinary upload/delete & Razorpay verification
+    └── server.js               # Express application entry point
+```
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React 18, React Router v7, Material UI (`@mui/material` v6), Axios
-- **Backend:** Node.js, Express 4, Mongoose 8, JWT (`jsonwebtoken`), `bcryptjs`, Multer (memory storage), Nodemailer
-- **Payments:** Razorpay (`razorpay`)
-- **Media Storage:** Cloudinary (`cloudinary`)
+- **Frontend:** React 18, React Router v7, Material UI (`@mui/material` v6, `@mui/icons-material`), Axios
+- **Backend:** Node.js, Express 4, Mongoose 8, `jsonwebtoken`, `bcryptjs`, Multer (in-memory uploads), Nodemailer, Compression, CORS
 - **Database:** MongoDB Atlas
+- **Payments:** Razorpay (`razorpay`) with server-side HMAC-SHA256 signature verification
+- **Media CDN:** Cloudinary (`Vendora/Banners`, `Vendora/Categories`, `Vendora/Shops`, `Vendora/Products`)
 
 ---
 
-## Project Structure
+## Features
 
-```text
-Vendora/
-├── client/
-│   ├── public/
-│   └── src/
-│       ├── api/            # Centralized Axios client (axiosClient.js)
-│       ├── app/            # Lazy-loaded route definitions (AppRoutes.js)
-│       ├── components/     # Layout, navigation, cart, product/shop cards, common UI
-│       ├── context/        # AuthContext, CartContext, SearchContext
-│       ├── hooks/          # useResponsive
-│       ├── pages/          # Storefront, auth, checkout, orders, and vendor pages
-│       ├── theme/          # Modular MUI palette, typography, and component overrides
-│       └── utils/          # formatCurrency (INR), mediaUrl
-└── server/
-    ├── config/             # db.js, upload.js (multer memoryStorage)
-    ├── controllers/        # contactController, homeController
-    ├── middleware/         # auth, admin, asyncHandler, errorHandler
-    ├── models/             # User, Shop, Product, Cart, Order, Category, Banner, ShopRating
-    ├── routes/             # auth, cart, categories, contact, homeRoutes, order, payment, products, search, shops, users
-    ├── scripts/            # clearDatabase.js, seedCloudinaryData.js
-    ├── services/           # cloudinaryService.js, razorpayService.js
-    └── server.js           # Express app entry point
-```
+### Customer Storefront
+- **Home & Discovery:** Hero banner slider, category showcase, new arrivals, and featured products.
+- **Catalog, Search & Quick View:** Category filtering, multi-entity search (products, shops, categories), product quick-view modal, and full product detail pages with reviews.
+- **Persistent Cart & Checkout:** Slide-out shopping cart drawer, shipping address checkout, **Razorpay** online payments (UPI, Cards, NetBanking, Wallets), and **Cash on Delivery (COD)**.
+- **Order History & Profile:** Real-time order tracking (`/orders`) with payment and fulfillment status badges, plus user profile management.
+
+### Vendor Portal
+- **Shop Management:** Create, customize, and manage a vendor storefront (`/create-shop`, `/my-shop`, `/edit-shop/:shopId`) with shop logo uploads to Cloudinary and social links.
+- **Product Inventory:** Add, edit, toggle active/inactive status, and delete products (`/my-products`, `/add-product`) with automatic Cloudinary image management.
+- **Order Fulfillment:** View incoming orders (`/vendor/orders`), filter by status, and update fulfillment stages (`pending`, `processing`, `shipped`, `delivered`, `cancelled`).
 
 ---
 
-## Getting Started
+## REST API Overview (`/api`)
 
-### 1. Prerequisites
-- Node.js (v18+ recommended) and npm
-- MongoDB Atlas cluster (or local MongoDB)
-- Razorpay account (Test Mode keys work without KYC)
-- Cloudinary account
+| Group | Endpoints |
+| :--- | :--- |
+| **Home** | `GET /api/home` |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` |
+| **Users** | `GET /api/users/profile`, `PUT /api/users/profile` |
+| **Categories** | `GET /api/categories`, `GET /api/categories/:id` |
+| **Products** | `GET /api/products`, `GET /api/products/latest/products`, `GET /api/products/:id`, `GET /api/products/vendor/products`, `POST /api/products`, `PUT /api/products/:id`, `DELETE /api/products/:id` |
+| **Shops** | `GET /api/shops`, `GET /api/shops/my-shop`, `GET /api/shops/:id`, `POST /api/shops`, `PUT /api/shops/:id`, `DELETE /api/shops/:id`, `POST /api/shops/:id/ratings` |
+| **Search** | `GET /api/search` |
+| **Cart** | `GET /api/cart`, `POST /api/cart/add`, `PUT /api/cart/update/:productId`, `DELETE /api/cart/remove/:productId`, `DELETE /api/cart/empty` |
+| **Orders** | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/:id`, `PUT /api/orders/:id/status`, `PUT /api/orders/:id/cancel` |
+| **Payment** | `POST /api/payment/create-order`, `POST /api/payment/verify`, `POST /api/payment/webhook`, `GET /api/payment/payment-methods` |
+| **Contact** | `POST /api/contact` |
 
-### 2. Install Dependencies
+---
+
+## Local Development Setup
+
+### 1. Clone the repository
 ```bash
-# Server
+git clone https://github.com/JyotDhamelia/Vendora.git
+cd Vendora
+```
+
+### 2. Configure & Start Backend (`server/`)
+```bash
 cd server
 npm install
-
-# Client
-cd ../client
-npm install
+cp .env.example .env
 ```
 
-### 3. Configure Environment Variables
+Fill in `server/.env` with your credentials:
+- `MONGODB_URI` — MongoDB Atlas connection string
+- `JWT_SECRET` — Random secret key for signing JWT tokens
+- `EMAIL_SERVICE`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_RECIPIENT` — SMTP / Gmail App Password for password reset & contact emails
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` — Razorpay API keys (`RAZORPAY_WEBHOOK_SECRET` optional for local dev)
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — Cloudinary credentials
 
-Copy the example files and fill in your credentials:
-
-- **`server/.env`** (from `server/.env.example`):
-  ```env
-  PORT=5000
-  MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-url>/vendora?retryWrites=true&w=majority
-  JWT_SECRET=your_jwt_secret_key
-  NODE_ENV=development
-
-  EMAIL_SERVICE=gmail
-  EMAIL_USER=your_email@example.com
-  EMAIL_PASS=your_google_app_password
-  EMAIL_RECIPIENT=support@yourdomain.com
-
-  RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxxxxxxxxxxx
-  RAZORPAY_KEY_SECRET=your_razorpay_key_secret
-  RAZORPAY_WEBHOOK_SECRET=
-
-  CLOUDINARY_CLOUD_NAME=your_cloud_name
-  CLOUDINARY_API_KEY=your_cloudinary_api_key
-  CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-
-  CLIENT_URL=http://localhost:3000
-  ```
-
-- **`client/.env`** (from `client/.env.example`):
-  ```env
-  REACT_APP_API_URL=http://localhost:5000
-  REACT_APP_RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxxxxxxxxxxx
-  ```
-
-### 4. Seed Sample Data (Optional)
-Populate MongoDB with sample banners, categories, shops, vendors, a customer account, and INR-priced products (uploads images to `Vendora/` subfolders on Cloudinary):
+Start the backend server (runs on `http://localhost:5000`):
 ```bash
-node server/scripts/seedCloudinaryData.js
-```
-
-To wipe all collections cleanly:
-```bash
-node server/scripts/clearDatabase.js
-```
-
-#### Demo Accounts (from `seedCloudinaryData.js`)
-- **Customer:** `customer@vendora.in` / `Customer@123`
-- **Vendors:** `vendor1@vendora.in`, `vendor2@vendora.in`, `vendor3@vendora.in` / `Vendor@123`
-
-### 5. Run the Application
-
-In **Terminal 1** (Backend on `http://localhost:5000`):
-```bash
-cd server
 npm run dev
 ```
 
-In **Terminal 2** (Frontend on `http://localhost:3000`):
+### 3. Seed Sample Data (Optional)
+Populate MongoDB with sample banners, categories, shops, vendors, a customer account, and INR-priced products (uploads media into `Vendora/` subfolders on Cloudinary):
 ```bash
-cd client
+node scripts/seedCloudinaryData.js
+```
+
+To clear all collections:
+```bash
+node scripts/clearDatabase.js
+```
+
+**Seeded Demo Credentials:**
+- **Customer:** `customer@vendora.in` / `Customer@123`
+- **Vendors:** `vendor1@vendora.in`, `vendor2@vendora.in`, `vendor3@vendora.in` / `Vendor@123`
+
+### 4. Configure & Start Frontend (`client/`)
+```bash
+cd ../client
+npm install
+cp .env.example .env
 npm start
 ```
+Runs at `http://localhost:3000`.
 
 ---
 
 ## Available Scripts
 
-### Server (`server/`)
-- `npm run dev` — Start Express server with `nodemon`
-- `npm start` — Start Express server with `node`
-- `npm test` — Run Jest tests
-
-### Client (`client/`)
-- `npm start` — Start React development server
-- `npm run build` — Build production bundle
-- `npm test` — Run React test runner
+| Scope | Command | Description |
+| :--- | :--- | :--- |
+| `server/` | `npm run dev` | Start Express server with `nodemon` |
+| `server/` | `npm start` | Start Express server with `node` |
+| `server/` | `npm test` | Run Jest test suite |
+| `client/` | `npm start` | Start React development server |
+| `client/` | `npm run build` | Build optimized production bundle |
+| `client/` | `npm test` | Run React test runner |
