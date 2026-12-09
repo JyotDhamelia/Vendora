@@ -80,13 +80,14 @@ const Footer = () => {
         <Box
             component="footer"
             sx={{
-                bgcolor: 'primary.main',
-                color: 'white',
-                py: { xs: 3, md: 4 },
+                bgcolor: '#0F172A',
+                color: '#E2E8F0',
+                py: { xs: 4, md: 5 },
                 mt: 'auto',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)'
             }}
         >
-            <Container maxWidth="lg">
+            <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3 } }}>
                 <Grid container spacing={3}>
                     <Grid item xs={12} sm={6} md={4}>
                         <FooterHeading variant="h6">

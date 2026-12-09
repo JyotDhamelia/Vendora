@@ -12,23 +12,18 @@ import {
     CircularProgress,
     Alert,
     Snackbar,
-    IconButton,
-    useTheme,
-    useMediaQuery,
     Divider
 } from '@mui/material';
 import {
     PhotoCamera as PhotoCameraIcon,
     CloudUpload as CloudUploadIcon,
-    CheckCircle as CheckCircleIcon,
     ArrowBack as ArrowBackIcon,
     Save as SaveIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
-
-const API_URL = 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 // Sample categories - in a real app, these would be fetched from the API
 const categories = [
@@ -65,9 +60,6 @@ const AddProduct = () => {
         message: '',
         severity: 'success'
     });
-
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         // Wait for authentication to load before checking user role
@@ -181,7 +173,7 @@ const AddProduct = () => {
             productData.append('image', formData.image);
 
             // Send the request
-            const response = await axios.post(
+            await axios.post(
                 `${API_URL}/api/products`,
                 productData,
                 {
@@ -248,7 +240,7 @@ const AddProduct = () => {
         <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
             <Box sx={{ py: 2, backgroundColor: 'white', borderBottom: '1px solid #eaeaea' }}>
                 <Container maxWidth="lg">
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
                         <Button
                             onClick={handleBackToProducts}
                             startIcon={<ArrowBackIcon />}

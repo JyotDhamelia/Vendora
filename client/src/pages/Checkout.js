@@ -1,11 +1,27 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  Grid,
+  Paper,
+  Radio,
+  RadioGroup,
+  Stack,
+  TextField,
+  Typography
+} from '@mui/material';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import axiosClient from '../api/axiosClient';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import formatCurrency from '../utils/formatCurrency';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 const loadRazorpayScript = () => {
   if (window.Razorpay) {
@@ -31,7 +47,7 @@ const Checkout = () => {
     city: '',
     state: '',
     zip: '',
-    paymentMethod: 'razorpay',
+    paymentMethod: 'razorpay'
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +55,7 @@ const Checkout = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: value
     }));
@@ -51,7 +67,6 @@ const Checkout = () => {
     setError('');
 
     try {
-      const headers = { 'x-auth-token': user?.token };
       const shippingAddress = `${formData.address}, ${formData.city}, ${formData.state} ${formData.zip}`;
       const orderItems = cart.items.map((item) => ({
         product: item.product?._id || item.product,
@@ -59,16 +74,12 @@ const Checkout = () => {
         price: item.price
       }));
 
-      const { data: createdOrder } = await axios.post(
-        `${API_URL}/api/orders`,
-        {
-          items: orderItems,
-          shippingAddress,
-          paymentMethod: formData.paymentMethod,
-          totalAmount: cart.total
-        },
-        { headers }
-      );
+      const { data: createdOrder } = await axiosClient.post('/api/orders', {
+        items: orderItems,
+        shippingAddress,
+        paymentMethod: formData.paymentMethod,
+        totalAmount: cart.total
+      });
 
       if (formData.paymentMethod === 'cod') {
         await fetchCart();
@@ -83,15 +94,11 @@ const Checkout = () => {
         return;
       }
 
-      const { data: razorpayData } = await axios.post(
-        `${API_URL}/api/payment/create-order`,
-        {
-          amount: cart.total,
-          currency: 'INR',
-          orderId: createdOrder._id
-        },
-        { headers }
-      );
+      const { data: razorpayData } = await axiosClient.post('/api/payment/create-order', {
+        amount: cart.total,
+        currency: 'INR',
+        orderId: createdOrder._id
+      });
 
       const options = {
         key: razorpayData.keyId || process.env.REACT_APP_RAZORPAY_KEY_ID,
@@ -106,14 +113,10 @@ const Checkout = () => {
         },
         handler: async (response) => {
           try {
-            await axios.post(
-              `${API_URL}/api/payment/verify`,
-              {
-                ...response,
-                orderId: createdOrder._id
-              },
-              { headers }
-            );
+            await axiosClient.post('/api/payment/verify', {
+              ...response,
+              orderId: createdOrder._id
+            });
             await fetchCart();
             navigate('/orders');
           } catch (verifyErr) {
@@ -128,7 +131,7 @@ const Checkout = () => {
           }
         },
         theme: {
-          color: '#2563eb'
+          color: '#4F46E5'
         }
       };
 
@@ -148,166 +151,252 @@ const Checkout = () => {
 
   if (!cart || !cart.items || cart.items.length === 0) {
     return (
-      <div className="container mx-auto p-4">
-        <h1 className="text-2xl font-bold mb-4">Your cart is empty</h1>
-        <button 
-          onClick={() => navigate('/')}
-          className="bg-blue-500 text-white px-4 py-2 rounded"
+      <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 }, textAlign: 'center' }}>
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 3, sm: 5 },
+            borderRadius: 3,
+            border: '1px solid',
+            borderColor: 'divider'
+          }}
         >
-          Continue Shopping
-        </button>
-      </div>
+          <ShoppingBagOutlinedIcon sx={{ fontSize: 56, color: 'text.secondary', mb: 2 }} />
+          <Typography variant="h5" fontWeight={700} gutterBottom>
+            Your cart is empty
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Add items to your cart before proceeding to checkout.
+          </Typography>
+          <Button variant="contained" size="large" onClick={() => navigate('/products')}>
+            Browse Products
+          </Button>
+        </Paper>
+      </Container>
     );
   }
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-6">Checkout</h1>
-      
-      <div className="flex flex-col md:flex-row gap-8">
-        <div className="md:w-2/3">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <h2 className="text-xl font-semibold mb-4">Shipping Information</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Full Name</label>
-                <input
-                  type="text"
+    <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
+      <Typography variant="h4" fontWeight={700} gutterBottom>
+        Checkout
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+        Complete your shipping details and choose a payment method.
+      </Typography>
+
+      <Grid container spacing={{ xs: 3, md: 4 }} alignItems="flex-start">
+        <Grid item xs={12} md={7} lg={8}>
+          <Paper
+            component="form"
+            onSubmit={handleSubmit}
+            elevation={0}
+            sx={{
+              p: { xs: 2.5, sm: 4 },
+              borderRadius: 3,
+              border: '1px solid',
+              borderColor: 'divider'
+            }}
+          >
+            <Typography variant="h6" fontWeight={600} sx={{ mb: 2.5 }}>
+              Shipping Information
+            </Typography>
+
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
+                  label="Full Name"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
                   required
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                 />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Email</label>
-                <input
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
                   type="email"
+                  label="Email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                 />
-              </div>
-              
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700">Address</label>
-                <input
-                  type="text"
+              </Grid>
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  label="Street Address"
                   name="address"
                   value={formData.address}
                   onChange={handleChange}
                   required
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                 />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700">City</label>
-                <input
-                  type="text"
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  fullWidth
+                  label="City"
                   name="city"
                   value={formData.city}
                   onChange={handleChange}
                   required
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                 />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700">State</label>
-                <input
-                  type="text"
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  fullWidth
+                  label="State"
                   name="state"
                   value={formData.state}
                   onChange={handleChange}
                   required
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                 />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700">ZIP Code</label>
-                <input
-                  type="text"
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  fullWidth
+                  label="PIN / ZIP Code"
                   name="zip"
                   value={formData.zip}
                   onChange={handleChange}
                   required
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                 />
-              </div>
-            </div>
-            
-            <div className="mt-6">
-              <h2 className="text-xl font-semibold mb-4">Payment Method</h2>
-              <div className="space-y-2">
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
+              </Grid>
+            </Grid>
+
+            <Divider sx={{ my: 3.5 }} />
+
+            <Typography variant="h6" fontWeight={600} sx={{ mb: 1.5 }}>
+              Payment Method
+            </Typography>
+            <FormControl component="fieldset" fullWidth>
+              <RadioGroup
+                name="paymentMethod"
+                value={formData.paymentMethod}
+                onChange={handleChange}
+              >
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    mb: 1.5,
+                    borderRadius: 2,
+                    borderColor: formData.paymentMethod === 'razorpay' ? 'primary.main' : 'divider'
+                  }}
+                >
+                  <FormControlLabel
                     value="razorpay"
-                    checked={formData.paymentMethod === 'razorpay'}
-                    onChange={handleChange}
-                    className="h-4 w-4 text-blue-600"
+                    control={<Radio />}
+                    label={
+                      <Box>
+                        <Typography variant="subtitle2" fontWeight={600}>
+                          Razorpay
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          UPI, Credit/Debit Cards, NetBanking & Wallets
+                        </Typography>
+                      </Box>
+                    }
                   />
-                  <span className="ml-2">Razorpay (UPI, Cards, NetBanking, Wallets)</span>
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
+                </Paper>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    borderRadius: 2,
+                    borderColor: formData.paymentMethod === 'cod' ? 'primary.main' : 'divider'
+                  }}
+                >
+                  <FormControlLabel
                     value="cod"
-                    checked={formData.paymentMethod === 'cod'}
-                    onChange={handleChange}
-                    className="h-4 w-4 text-blue-600"
+                    control={<Radio />}
+                    label={
+                      <Box>
+                        <Typography variant="subtitle2" fontWeight={600}>
+                          Cash on Delivery
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Pay with cash or UPI when your order arrives
+                        </Typography>
+                      </Box>
+                    }
                   />
-                  <span className="ml-2">Cash on Delivery</span>
-                </label>
-              </div>
-            </div>
-            
+                </Paper>
+              </RadioGroup>
+            </FormControl>
+
             {error && (
-              <div className="text-red-500 text-sm mt-2">{error}</div>
+              <Alert severity="error" sx={{ mt: 2.5 }}>
+                {error}
+              </Alert>
             )}
-            
-            <button
+
+            <Button
               type="submit"
+              variant="contained"
+              size="large"
+              fullWidth
               disabled={loading}
-              className={`mt-6 w-full bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+              startIcon={<LockOutlinedIcon />}
+              sx={{ mt: 3, py: 1.4, fontWeight: 600 }}
             >
-              {loading ? 'Processing...' : formData.paymentMethod === 'razorpay' ? 'Pay with Razorpay' : 'Place Order'}
-            </button>
-          </form>
-        </div>
-        
-        <div className="md:w-1/3">
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
-            
-            <div className="space-y-2 mb-4">
+              {loading
+                ? 'Processing...'
+                : formData.paymentMethod === 'razorpay'
+                  ? `Pay ${formatCurrency(cart.total)} with Razorpay`
+                  : `Place Order (${formatCurrency(cart.total)})`}
+            </Button>
+          </Paper>
+        </Grid>
+
+        <Grid item xs={12} md={5} lg={4}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 2.5, sm: 3 },
+              borderRadius: 3,
+              border: '1px solid',
+              borderColor: 'divider',
+              position: { md: 'sticky' },
+              top: { md: 88 }
+            }}
+          >
+            <Typography variant="h6" fontWeight={600} sx={{ mb: 2 }}>
+              Order Summary
+            </Typography>
+
+            <Stack spacing={1.5} sx={{ mb: 2.5 }}>
               {cart.items.map((item) => (
-                <div key={item._id || item.product?._id || item.id} className="flex justify-between">
-                  <span>{item.name} x {item.quantity}</span>
-                  <span>{formatCurrency(item.price * item.quantity)}</span>
-                </div>
+                <Box
+                  key={item._id || item.product?._id || item.id}
+                  sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    {item.name} × {item.quantity}
+                  </Typography>
+                  <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'nowrap' }}>
+                    {formatCurrency(item.price * item.quantity)}
+                  </Typography>
+                </Box>
               ))}
-            </div>
-            
-            <div className="border-t border-gray-200 pt-4">
-              <div className="flex justify-between font-semibold">
-                <span>Total</span>
-                <span>{formatCurrency(cart.total)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+            </Stack>
+
+            <Divider sx={{ my: 2 }} />
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="subtitle1" fontWeight={700}>
+                Total
+              </Typography>
+              <Typography variant="h6" fontWeight={700} color="primary.main">
+                {formatCurrency(cart.total)}
+              </Typography>
+            </Box>
+          </Paper>
+        </Grid>
+      </Grid>
+    </Container>
   );
 };
 

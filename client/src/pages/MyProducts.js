@@ -15,8 +15,6 @@ import {
     Snackbar,
     Paper,
     IconButton,
-    useTheme,
-    useMediaQuery,
     Tooltip,
     CardActions,
     Dialog,
@@ -42,8 +40,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
-
-const API_URL = 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 const MyProducts = () => {
     const navigate = useNavigate();
@@ -72,9 +70,6 @@ const MyProducts = () => {
         price: '',
         stock: ''
     });
-
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         // Wait for authentication to load before checking user role
@@ -174,13 +169,6 @@ const MyProducts = () => {
                 [name]: value
             });
         }
-    };
-
-    const handleToggleActiveInForm = () => {
-        setEditFormData({
-            ...editFormData,
-            isActive: !editFormData.isActive
-        });
     };
 
     const validateForm = () => {
@@ -427,18 +415,17 @@ const MyProducts = () => {
         <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
             <Box sx={{ py: 2, backgroundColor: 'white', borderBottom: '1px solid #eaeaea' }}>
                 <Container maxWidth="lg">
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Button
-                            onClick={handleBackToShop}
-                            startIcon={<ArrowBackIcon />}
-                            sx={{ mr: 2 }}
-                            color="inherit"
-                            size="small"
-                        >
-                            Back
-                        </Button>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Button
+                                onClick={handleBackToShop}
+                                startIcon={<ArrowBackIcon />}
+                                color="inherit"
+                                size="small"
+                            >
+                                Back
+                            </Button>
 
-                        <Box sx={{ flexGrow: 1 }}>
                             <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
                                 My Products
                             </Typography>
@@ -449,7 +436,7 @@ const MyProducts = () => {
                             startIcon={<AddIcon />}
                             onClick={handleAddProduct}
                             size="small"
-                            sx={{ borderRadius: 1 }}
+                            sx={{ borderRadius: 1, whiteSpace: 'nowrap' }}
                         >
                             Add Product
                         </Button>
@@ -504,7 +491,7 @@ const MyProducts = () => {
                                         <CardMedia
                                             component="img"
                                             height={160}
-                                            image={product.image ? `${API_URL}${product.image}` : 'https://via.placeholder.com/300x200?text=No+Image'}
+                                            image={getMediaUrl(product.image, 'https://via.placeholder.com/300x200?text=No+Image')}
                                             alt={product.name}
                                             sx={{ objectFit: 'cover' }}
                                         />

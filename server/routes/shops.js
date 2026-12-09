@@ -2,35 +2,10 @@ const express = require('express');
 const router = express.Router();
 const Shop = require('../models/Shop');
 const auth = require('../middleware/auth');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+const { createImageUpload } = require('../config/upload');
+const { uploadImageBuffer, deleteImageByUrl } = require('../services/cloudinaryService');
 
-// Configure multer for file upload
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../uploads/shops');
-        cb(null, uploadPath);
-    },
-    filename: function (req, file, cb) {
-        cb(null, Date.now() + '-' + file.originalname);
-    }
-});
-
-const upload = multer({
-    storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-    fileFilter: function (req, file, cb) {
-        const filetypes = /jpeg|jpg|png/;
-        const mimetype = filetypes.test(file.mimetype);
-        const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-
-        if (mimetype && extname) {
-            return cb(null, true);
-        }
-        cb(new Error('Only .png, .jpg and .jpeg format allowed!'));
-    }
-});
+const upload = createImageUpload();
 
 // Validation functions
 const validatePhoneNumber = (phone) => {
@@ -83,14 +58,6 @@ router.post('/', auth, upload.single('profilePicture'), async (req, res) => {
         // Validate shop data
         const validationErrors = validateShopData(req.body);
         if (validationErrors.length > 0) {
-            // If there was a file uploaded, delete it since validation failed
-            if (req.file) {
-                try {
-                    fs.unlinkSync(req.file.path);
-                } catch (unlinkError) {
-                    console.error('Error deleting file after validation failure:', unlinkError);
-                }
-            }
             return res.status(400).json({
                 success: false,
                 message: 'Validation failed',
@@ -101,13 +68,6 @@ router.post('/', auth, upload.single('profilePicture'), async (req, res) => {
         // Check if shop already exists for this user
         const existingShop = await Shop.findOne({ owner: req.user.userId });
         if (existingShop) {
-            if (req.file) {
-                try {
-                    fs.unlinkSync(req.file.path);
-                } catch (unlinkError) {
-                    console.error('Error deleting file after duplicate shop check:', unlinkError);
-                }
-            }
             return res.status(400).json({
                 success: false,
                 message: 'You already have a shop. You cannot create multiple shops.'
@@ -151,6 +111,12 @@ router.post('/', auth, upload.single('profilePicture'), async (req, res) => {
             console.error('Raw socialMediaLinks value:', req.body.socialMediaLinks);
         }
 
+        let profilePictureUrl;
+        if (req.file) {
+            const uploaded = await uploadImageBuffer(req.file.buffer, 'Vendora/Shops');
+            profilePictureUrl = uploaded.url;
+        }
+
         // Create shop data object
         const shopData = {
             owner: req.user.userId,
@@ -159,7 +125,7 @@ router.post('/', auth, upload.single('profilePicture'), async (req, res) => {
             businessAddress: req.body.businessAddress,
             phoneNumber: req.body.shopMobileNumber || req.body.phoneNumber,
             email: req.body.email,
-            profilePicture: req.file ? `/uploads/shops/${req.file.filename}` : undefined
+            profilePicture: profilePictureUrl
         };
 
         // Only add social media links if array is not empty and all items have valid data
@@ -179,14 +145,6 @@ router.post('/', auth, upload.single('profilePicture'), async (req, res) => {
 
     } catch (error) {
         console.error('Error in shop creation:', error);
-        // If there was a file uploaded, delete it since an error occurred
-        if (req.file) {
-            try {
-                fs.unlinkSync(req.file.path);
-            } catch (unlinkError) {
-                console.error('Error deleting file after server error:', unlinkError);
-            }
-        }
         res.status(500).json({
             success: false,
             message: 'Error creating shop',
@@ -238,14 +196,6 @@ router.put('/:id', auth, upload.single('profilePicture'), async (req, res) => {
         const shop = await Shop.findById(req.params.id);
 
         if (!shop) {
-            // Delete uploaded file if shop not found
-            if (req.file) {
-                try {
-                    fs.unlinkSync(req.file.path);
-                } catch (unlinkError) {
-                    console.error('Error deleting file after shop not found:', unlinkError);
-                }
-            }
             return res.status(404).json({ message: 'Shop not found' });
         }
 
@@ -265,14 +215,6 @@ router.put('/:id', auth, upload.single('profilePicture'), async (req, res) => {
             console.log('Shop owner:', shopOwnerId);
             console.log('User IDs:', userIds);
 
-            // Delete uploaded file if user is not authorized
-            if (req.file) {
-                try {
-                    fs.unlinkSync(req.file.path);
-                } catch (unlinkError) {
-                    console.error('Error deleting file after auth check:', unlinkError);
-                }
-            }
             return res.status(403).json({ message: 'You are not authorized to update this shop' });
         }
 
@@ -325,20 +267,11 @@ router.put('/:id', auth, upload.single('profilePicture'), async (req, res) => {
 
         // Handle profile picture update
         if (req.file) {
-            // If there's an existing profile picture that isn't the default, delete it
-            if (shop.profilePicture && !shop.profilePicture.includes('default-shop.png')) {
-                try {
-                    const oldPicturePath = path.join(__dirname, '..', shop.profilePicture);
-                    if (fs.existsSync(oldPicturePath)) {
-                        fs.unlinkSync(oldPicturePath);
-                    }
-                } catch (unlinkError) {
-                    console.error('Error deleting old profile picture:', unlinkError);
-                }
+            if (shop.profilePicture) {
+                await deleteImageByUrl(shop.profilePicture);
             }
-
-            // Add new profile picture path to update data
-            updateData.profilePicture = `/uploads/shops/${req.file.filename}`;
+            const uploaded = await uploadImageBuffer(req.file.buffer, 'Vendora/Shops');
+            updateData.profilePicture = uploaded.url;
         }
 
         // Update the shop
@@ -352,15 +285,6 @@ router.put('/:id', auth, upload.single('profilePicture'), async (req, res) => {
 
     } catch (error) {
         console.error('Error updating shop:', error);
-
-        // Delete uploaded file if there was an error
-        if (req.file) {
-            try {
-                fs.unlinkSync(req.file.path);
-            } catch (unlinkError) {
-                console.error('Error deleting file after update error:', unlinkError);
-            }
-        }
 
         res.status(500).json({ message: 'Error updating shop', error: error.message });
     }

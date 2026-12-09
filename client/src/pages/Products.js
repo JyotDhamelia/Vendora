@@ -13,8 +13,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import axios from 'axios';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 const Products = () => {
     const location = useLocation();
@@ -102,45 +101,6 @@ const Products = () => {
         );
     }
 
-    // For demonstration purposes, only show sample data if no category is selected and no products are returned from API
-    const displayProducts = products.length > 0 ? products :
-        // Only show sample products if there's no category filter
-        !category ? [
-            {
-                _id: 1,
-                name: 'Premium Leather Watch',
-                price: 299.99,
-                description: 'Elegant timepiece with genuine leather strap. Features a Swiss movement and water-resistant design for daily wear.',
-                image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&q=80',
-                category: 'Watches',
-                stock: 15,
-                rating: 4.7,
-                totalReviews: 24
-            },
-            {
-                _id: 2,
-                name: 'Wireless Noise-Canceling Headphones',
-                price: 199.99,
-                description: 'Premium sound quality with active noise cancellation. Enjoy up to 30 hours of battery life and comfortable over-ear design.',
-                image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80',
-                category: 'Electronics',
-                stock: 25,
-                rating: 4.3,
-                totalReviews: 42
-            },
-            {
-                _id: 3,
-                name: 'Modern Table Lamp',
-                price: 89.99,
-                description: 'Minimalist design with ambient lighting perfect for any room. Features touch controls and multiple brightness settings.',
-                image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&q=80',
-                category: 'Home & Living',
-                stock: 20,
-                rating: 4.5,
-                totalReviews: 18
-            }
-        ] : [];
-
     return (
         <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
             <Box sx={{ py: 2, backgroundColor: 'white', borderBottom: '1px solid #eaeaea' }}>
@@ -165,7 +125,7 @@ const Products = () => {
                         )}
                     </Breadcrumbs>
 
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
                         <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
                             {category ? `${category.name} Products` : 'All Products'}
                         </Typography>
@@ -182,17 +142,17 @@ const Products = () => {
                 </Container>
             </Box>
 
-            <Container maxWidth="lg" sx={{ py: 3 }}>
-                {displayProducts.length === 0 ? (
+            <Container maxWidth="xl" sx={{ py: 3, px: { xs: 1.5, sm: 3, md: 4 } }}>
+                {products.length === 0 ? (
                     <Alert severity="info" sx={{ my: 2 }}>
                         {category
                             ? `No products found in category "${category.name}". Please check back later or browse other categories.`
                             : 'No products found. Please check back later.'}
                     </Alert>
                 ) : (
-                    <Grid container spacing={2}>
-                        {displayProducts.map((product) => (
-                            <Grid item key={product._id} xs={12} sm={6} md={4} lg={3}>
+                    <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
+                        {products.map((product) => (
+                            <Grid item key={product._id} xs={6} sm={4} md={3}>
                                 <ProductCard product={product} />
                             </Grid>
                         ))}

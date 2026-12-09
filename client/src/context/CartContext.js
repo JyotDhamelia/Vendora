@@ -1,15 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import axios from 'axios';
+import axiosClient from '../api/axiosClient';
 import { useAuth } from './AuthContext';
 import { Snackbar, Alert } from '@mui/material';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-
-// Setup axios instance with default config
-const api = axios.create({
-    baseURL: API_URL,
-    timeout: 5000 // 5 second timeout
-});
+const api = axiosClient;
 
 const CartContext = createContext();
 

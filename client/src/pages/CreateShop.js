@@ -23,8 +23,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-
-const API_URL = 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 const CreateShop = () => {
     const navigate = useNavigate();

@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import {
     Container,
-    Paper,
     Typography,
     Avatar,
     Box,
     Chip,
     Grid,
-    useTheme,
     Card,
     CardContent,
     Button,
@@ -29,8 +27,7 @@ import PhoneIcon from '@mui/icons-material/Phone';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import EditIcon from '@mui/icons-material/Edit';
 import axios from 'axios';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 const ProfileWrapper = styled(Box)(({ theme }) => ({
     backgroundColor: '#f5f7fa',
@@ -108,7 +105,6 @@ const InfoIcon = styled(Box)(({ theme }) => ({
 
 const Profile = () => {
     const { user, login } = useAuth();
-    const theme = useTheme();
     const [openDialog, setOpenDialog] = useState(false);
     const [editData, setEditData] = useState({
         name: user?.name || '',

@@ -16,8 +16,7 @@ import {
 } from '@mui/material';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 const Register = () => {
     const navigate = useNavigate();
@@ -64,7 +63,7 @@ const Register = () => {
         }
 
         try {
-            const response = await axios.post(`${API_URL}/api/auth/register`, {
+            await axios.post(`${API_URL}/api/auth/register`, {
                 name: formData.name,
                 email: formData.email,
                 password: formData.password,

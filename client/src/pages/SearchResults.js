@@ -4,7 +4,6 @@ import { useSearch } from '../context/SearchContext';
 import ProductCard from '../components/ProductCard';
 import ShopCard from '../components/ShopCard';
 import CategoryCard from '../components/CategoryCard';
-import formatCurrency from '../utils/formatCurrency';
 
 const SearchResults = () => {
   const location = useLocation();
@@ -46,6 +45,7 @@ const SearchResults = () => {
       // If no query, redirect to home
       navigate('/');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
   const handleFilterChange = (e) => {

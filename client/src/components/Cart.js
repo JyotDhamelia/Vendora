@@ -89,8 +89,9 @@ const Cart = () => {
                 anchor="right"
                 open={open}
                 onClose={() => toggleDrawer(false)}
+                PaperProps={{ sx: { width: { xs: '100%', sm: 400 }, maxWidth: '100%' } }}
             >
-                <Box sx={{ width: 350, p: 2 }}>
+                <Box sx={{ width: '100%', p: { xs: 2, sm: 2.5 } }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                         <Typography variant="h6">Shopping Cart</Typography>
                         <IconButton onClick={() => toggleDrawer(false)}>

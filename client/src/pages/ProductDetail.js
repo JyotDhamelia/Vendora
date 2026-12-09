@@ -27,8 +27,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import formatCurrency from '../utils/formatCurrency';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 // TabPanel component for tab content
 const TabPanel = (props) => {

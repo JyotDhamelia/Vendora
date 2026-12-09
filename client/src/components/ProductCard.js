@@ -15,9 +15,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import ProductQuickView from './ProductQuickView';
 import formatCurrency from '../utils/formatCurrency';
-
-// Add API URL constant
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 const ProductCard = ({ product }) => {
     const navigate = useNavigate();
@@ -102,6 +100,7 @@ const ProductCard = ({ product }) => {
                         image={getImageUrl(product.image)}
                         alt={product.name}
                         onLoad={handleImageLoad}
+                        onError={handleImageLoad}
                         sx={{
                             position: 'absolute',
                             top: 0,
@@ -129,15 +128,20 @@ const ProductCard = ({ product }) => {
                         }}
                     />
                 </Box>
-                <CardContent sx={{ flexGrow: 1, p: 2 }}>
+                <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: { xs: 1.5, sm: 2 } }}>
                     <Typography
                         gutterBottom
                         variant="h6"
                         component="h3"
                         sx={{
                             fontWeight: 600,
-                            fontSize: '1.1rem',
-                            mb: 1
+                            fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                            lineHeight: 1.35,
+                            mb: 0.75,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden'
                         }}
                     >
                         {product.name}
@@ -146,7 +150,8 @@ const ProductCard = ({ product }) => {
                         variant="body2"
                         color="text.secondary"
                         sx={{
-                            mb: 2,
+                            mb: 1.5,
+                            fontSize: { xs: '0.78rem', sm: '0.85rem' },
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
@@ -158,15 +163,21 @@ const ProductCard = ({ product }) => {
                     <Box
                         sx={{
                             display: 'flex',
+                            flexDirection: { xs: 'column', sm: 'row' },
                             justifyContent: 'space-between',
-                            alignItems: 'center',
+                            alignItems: { xs: 'stretch', sm: 'center' },
+                            gap: 1,
                             mt: 'auto'
                         }}
                     >
                         <Typography
-                            variant="h6"
+                            variant="subtitle1"
                             color="primary"
-                            sx={{ fontWeight: 600 }}
+                            sx={{
+                                fontWeight: 700,
+                                fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                                whiteSpace: 'nowrap'
+                            }}
                         >
                             {formattedPrice}
                         </Typography>
@@ -178,8 +189,10 @@ const ProductCard = ({ product }) => {
                             sx={{
                                 textTransform: 'none',
                                 borderRadius: 2,
-                                px: 2,
-                                minWidth: 100
+                                px: { xs: 1.25, sm: 2 },
+                                width: { xs: '100%', sm: 'auto' },
+                                minWidth: { sm: 100 },
+                                whiteSpace: 'nowrap'
                             }}
                         >
                             {loading ? (

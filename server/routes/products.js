@@ -3,39 +3,10 @@ const router = express.Router();
 const Product = require('../models/Product');
 const Shop = require('../models/Shop');
 const auth = require('../middleware/auth');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+const { createImageUpload } = require('../config/upload');
+const { uploadImageBuffer, deleteImageByUrl } = require('../services/cloudinaryService');
 
-// Configure multer for product image uploads
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        const uploadPath = path.join(__dirname, '../uploads/products');
-        // Create directory if it doesn't exist
-        if (!fs.existsSync(uploadPath)) {
-            fs.mkdirSync(uploadPath, { recursive: true });
-        }
-        cb(null, uploadPath);
-    },
-    filename: function (req, file, cb) {
-        cb(null, Date.now() + '-' + file.originalname);
-    }
-});
-
-const upload = multer({
-    storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-    fileFilter: function (req, file, cb) {
-        const filetypes = /jpeg|jpg|png/;
-        const mimetype = filetypes.test(file.mimetype);
-        const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-
-        if (mimetype && extname) {
-            return cb(null, true);
-        }
-        cb(new Error('Only .png, .jpg and .jpeg format allowed!'));
-    }
-});
+const upload = createImageUpload();
 
 // Get all active products
 router.get('/', async (req, res) => {
@@ -119,30 +90,24 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
     try {
         // Ensure user is authenticated and is a vendor
         if (!req.user || !req.user.userId) {
-            // Delete uploaded file if user not authenticated
-            if (req.file) {
-                fs.unlinkSync(req.file.path);
-            }
             return res.status(401).json({ message: 'Authentication required' });
         }
 
         // Find vendor's shop
         const shop = await Shop.findOne({ owner: req.user.userId });
         if (!shop) {
-            // Delete uploaded file if no shop found
-            if (req.file) {
-                fs.unlinkSync(req.file.path);
-            }
             return res.status(404).json({ message: 'You must create a shop before adding products' });
         }
 
         // Validate product data
         if (!req.body.name || !req.body.description || !req.body.price || !req.body.category || !req.body.stock) {
-            // Delete uploaded file if validation fails
-            if (req.file) {
-                fs.unlinkSync(req.file.path);
-            }
             return res.status(400).json({ message: 'All fields are required' });
+        }
+
+        let imageUrl = null;
+        if (req.file) {
+            const uploaded = await uploadImageBuffer(req.file.buffer, 'Vendora/Products');
+            imageUrl = uploaded.url;
         }
 
         // Create new product
@@ -152,7 +117,7 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
             price: parseFloat(req.body.price),
             category: req.body.category,
             stock: parseInt(req.body.stock),
-            image: req.file ? `/uploads/products/${req.file.filename}` : null,
+            image: imageUrl,
             vendor: req.user.userId,
             shop: shop._id,
             isActive: true
@@ -163,10 +128,6 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
         res.status(201).json({ message: 'Product created successfully', product });
     } catch (error) {
         console.error('Error creating product:', error);
-        // Delete uploaded file if error occurs
-        if (req.file) {
-            fs.unlinkSync(req.file.path);
-        }
         res.status(500).json({ message: 'Error creating product', error: error.message });
     }
 });
@@ -251,17 +212,9 @@ router.delete('/:id', auth, async (req, res) => {
             return res.status(403).json({ message: 'You are not authorized to delete this product' });
         }
 
-        // If the product has an image, delete it from the filesystem
-        if (product.image && product.image.startsWith('/uploads/')) {
-            const imagePath = path.join(__dirname, '..', product.image);
-            try {
-                if (fs.existsSync(imagePath)) {
-                    fs.unlinkSync(imagePath);
-                }
-            } catch (unlinkError) {
-                console.error('Error deleting product image file:', unlinkError);
-                // Continue with product deletion even if image deletion fails
-            }
+        // Delete product image from Cloudinary if applicable
+        if (product.image) {
+            await deleteImageByUrl(product.image);
         }
 
         // Delete the product

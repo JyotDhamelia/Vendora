@@ -1,44 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const crypto = require('crypto');
-const Razorpay = require('razorpay');
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
 const auth = require('../middleware/auth');
-
-function getRazorpayClient() {
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-    if (!keyId || !keySecret) {
-        throw new Error('Razorpay credentials (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) are not configured');
-    }
-
-    return new Razorpay({
-        key_id: keyId,
-        key_secret: keySecret
-    });
-}
-
-function isSignatureValid(payload, signature, secret) {
-    if (!signature || !secret) {
-        return false;
-    }
-
-    const expectedSignature = crypto
-        .createHmac('sha256', secret)
-        .update(payload)
-        .digest('hex');
-
-    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
-    const receivedBuffer = Buffer.from(signature, 'utf8');
-
-    if (expectedBuffer.length !== receivedBuffer.length) {
-        return false;
-    }
-
-    return crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
-}
+const { getRazorpayClient, isSignatureValid } = require('../services/razorpayService');
 
 // Create Razorpay order
 router.post('/create-order', auth, async (req, res) => {

@@ -165,9 +165,12 @@ const BannerSlider = ({ banners }) => {
     // Set up auto-play using refs to avoid re-renders
     useEffect(() => {
         autoPlayRef.current = () => {
-            handleBannerChange((currentBanner + 1) % banners.length);
+            if (isTransitioning || banners.length === 0) return;
+            setIsTransitioning(true);
+            setCurrentBanner((currentBanner + 1) % banners.length);
+            setTimeout(() => setIsTransitioning(false), 400);
         };
-    }, [currentBanner, banners]);
+    }, [currentBanner, banners, isTransitioning]);
 
     useEffect(() => {
         const play = () => {
@@ -188,7 +191,7 @@ const BannerSlider = ({ banners }) => {
             sx={{
                 position: 'relative',
                 mb: { xs: 3, sm: 4 },
-                height: { xs: '180px', sm: '220px', md: '300px' },
+                height: { xs: '220px', sm: '280px', md: '360px' },
                 overflow: 'hidden',
                 boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
                 bgcolor: 'grey.100'
@@ -223,7 +226,7 @@ const BannerSlider = ({ banners }) => {
                     }
                 }}
             />
-            <Container maxWidth="lg">
+            <Container maxWidth="lg" sx={{ height: '100%' }}>
                 <Box
                     sx={{
                         position: 'relative',

@@ -14,14 +14,9 @@ import {
     ListItemIcon,
     Chip,
     Avatar,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
     TextField,
     CircularProgress,
     Alert,
-    IconButton,
     Card,
     CardContent,
     CardHeader,
@@ -39,11 +34,9 @@ import {
     Twitter as TwitterIcon,
     Instagram as InstagramIcon,
     LinkedIn as LinkedInIcon,
-    Star as StarIcon,
     StarBorder as StarBorderIcon,
     Person as PersonIcon,
     Comment as CommentIcon,
-    Store as StoreIcon,
     Add as AddIcon,
     CloudUpload as CloudUploadIcon
 } from '@mui/icons-material';
@@ -51,8 +44,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import { format, isValid, parseISO } from 'date-fns';
-
-const API_URL = 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 const ShopDetails = () => {
     const { shopId } = useParams();
@@ -122,7 +115,7 @@ const ShopDetails = () => {
             setEditSuccess('');
         } else {
             setEditedShop({ ...shop });
-            setPreviewUrl(shop.profilePicture ? `${API_URL}${shop.profilePicture}` : '');
+            setPreviewUrl(shop.profilePicture ? getMediaUrl(shop.profilePicture) : '');
             setIsEditing(true);
         }
     };
@@ -393,7 +386,7 @@ const ShopDetails = () => {
                             boxShadow: 1
                         }}
                         alt={shop.shopName}
-                        src={shop.profilePicture ? `${API_URL}${shop.profilePicture}` : '/shop-placeholder.jpg'}
+                        src={getMediaUrl(shop.profilePicture, '/shop-placeholder.jpg')}
                     />
 
                     <Box sx={{ flex: 1 }}>

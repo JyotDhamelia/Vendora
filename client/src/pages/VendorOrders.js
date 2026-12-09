@@ -1,6 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Chip,
+  Divider,
+  FormControl,
+  MenuItem,
+  Paper,
+  Select,
+  Skeleton,
+  Stack,
+  Typography
+} from '@mui/material';
+import InventoryOutlinedIcon from '@mui/icons-material/InventoryOutlined';
+import axiosClient from '../api/axiosClient';
 import formatCurrency from '../utils/formatCurrency';
+import PageContainer from '../components/layout/PageContainer';
+import EmptyState from '../components/common/EmptyState';
+import StatusBadge from '../components/common/StatusBadge';
+
+const STATUS_FILTERS = ['all', 'pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+const ORDER_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 
 const VendorOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -11,55 +31,12 @@ const VendorOrders = () => {
   useEffect(() => {
     const fetchVendorOrders = async () => {
       try {
-        // TODO: Replace with actual API call
-        // const response = await fetch('/api/vendor/orders');
-        // const data = await response.json();
-        // setOrders(data);
-        
-        // Mock data for now
-        setTimeout(() => {
-          setOrders([
-            {
-              id: 'v1',
-              orderNumber: 'VORD-1001',
-              customer: 'John Doe',
-              date: new Date('2023-06-18'),
-              status: 'Processing',
-              total: 249.97,
-              items: [
-                { id: 'v101', name: 'Wireless Earbuds', price: 79.99, quantity: 2, status: 'Shipped' },
-                { id: 'v102', name: 'Phone Case', price: 19.99, quantity: 1, status: 'Processing' }
-              ]
-            },
-            {
-              id: 'v2',
-              orderNumber: 'VORD-1002',
-              customer: 'Jane Smith',
-              date: new Date('2023-06-17'),
-              status: 'Shipped',
-              total: 349.95,
-              items: [
-                { id: 'v201', name: 'Smart Watch', price: 199.99, quantity: 1, status: 'Delivered' },
-                { id: 'v202', name: 'Screen Protector', price: 9.99, quantity: 1, status: 'Delivered' }
-              ]
-            },
-            {
-              id: 'v3',
-              orderNumber: 'VORD-1003',
-              customer: 'Alex Johnson',
-              date: new Date('2023-06-16'),
-              status: 'Delivered',
-              total: 129.99,
-              items: [
-                { id: 'v301', name: 'Bluetooth Speaker', price: 129.99, quantity: 1, status: 'Delivered' }
-              ]
-            }
-          ]);
-          setLoading(false);
-        }, 500);
+        const { data } = await axiosClient.get('/api/orders');
+        setOrders(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError('Failed to load vendor orders. Please try again later.');
         console.error('Error fetching vendor orders:', err);
+        setError(err.response?.data?.error || 'Failed to load orders. Please try again later.');
+      } finally {
         setLoading(false);
       }
     };
@@ -67,190 +44,187 @@ const VendorOrders = () => {
     fetchVendorOrders();
   }, []);
 
-  const filteredOrders = statusFilter === 'all' 
-    ? orders 
-    : orders.filter(order => order.status.toLowerCase() === statusFilter.toLowerCase());
-
-  const getStatusBadgeClass = (status) => {
-    switch (status.toLowerCase()) {
-      case 'processing':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'shipped':
-        return 'bg-blue-100 text-blue-800';
-      case 'delivered':
-        return 'bg-green-100 text-green-800';
-      case 'cancelled':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const updateOrderStatus = async (orderId, newStatus) => {
+  const handleStatusChange = async (orderId, newStatus) => {
     try {
-      // TODO: Implement actual API call to update order status
-      // await fetch(`/api/vendor/orders/${orderId}/status`, {
-      //   method: 'PUT',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ status: newStatus })
-      // });
-      
-      // Update local state
-      setOrders(prevOrders =>
-        prevOrders.map(order =>
-          order.id === orderId
-            ? { ...order, status: newStatus }
-            : order
-        )
+      await axiosClient.put(`/api/orders/${orderId}/status`, { status: newStatus });
+      setOrders((prev) =>
+        prev.map((order) => (order._id === orderId ? { ...order, status: newStatus } : order))
       );
     } catch (err) {
       console.error('Error updating order status:', err);
-      // Show error message to user
+      setError(err.response?.data?.error || 'Failed to update order status.');
     }
   };
 
+  const filteredOrders =
+    statusFilter === 'all'
+      ? orders
+      : orders.filter((order) => (order.status || '').toLowerCase() === statusFilter);
+
   if (loading) {
     return (
-      <div className="container mx-auto p-4">
-        <h1 className="text-2xl font-bold mb-6">Vendor Orders</h1>
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="container mx-auto p-4">
-        <h1 className="text-2xl font-bold mb-6">Vendor Orders</h1>
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-          <strong className="font-bold">Error: </strong>
-          <span className="block sm:inline">{error}</span>
-        </div>
-      </div>
+      <PageContainer maxWidth="lg">
+        <Typography variant="h4" fontWeight={700} sx={{ mb: 3 }}>
+          Vendor Orders
+        </Typography>
+        <Stack spacing={2.5}>
+          {[1, 2, 3].map((item) => (
+            <Paper key={item} elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+              <Skeleton variant="text" width="35%" height={28} />
+              <Skeleton variant="rounded" height={72} />
+            </Paper>
+          ))}
+        </Stack>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="container mx-auto p-4">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
-        <h1 className="text-2xl font-bold">Vendor Orders</h1>
-        <div className="mt-2 md:mt-0">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="block w-full md:w-48 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-          >
-            <option value="all">All Orders</option>
-            <option value="processing">Processing</option>
-            <option value="shipped">Shipped</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-      </div>
-      
-      {filteredOrders.length === 0 ? (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="p-8 text-center">
-            <svg
-              className="mx-auto h-12 w-12 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1}
-                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No orders</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              {statusFilter === 'all' 
-                ? 'You have no orders yet.' 
-                : `No orders with status "${statusFilter}" found.`}
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white shadow overflow-hidden sm:rounded-md">
-          <ul className="divide-y divide-gray-200">
-            {filteredOrders.map((order) => (
-              <li key={order.id} className="p-4 hover:bg-gray-50">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center">
-                      <p className="text-sm font-medium text-blue-600 truncate">
-                        {order.orderNumber}
-                      </p>
-                      <p className="ml-4 text-sm text-gray-500 truncate">
-                        Customer: {order.customer}
-                      </p>
-                    </div>
-                    <div className="mt-1 flex items-center text-sm text-gray-500">
-                      <p>
-                        {new Date(order.date).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })}
-                      </p>
-                      <span className="mx-2">•</span>
-                      <p>{order.items.reduce((sum, item) => sum + item.quantity, 0)} items</p>
-                      <span className="mx-2">•</span>
-                      <p className="font-medium">{formatCurrency(order.total)}</p>
-                    </div>
-                  </div>
-                  <div className="ml-4 flex-shrink-0 flex flex-col items-end">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClass(order.status)}`}>
-                      {order.status}
-                    </span>
-                    <div className="mt-2 flex space-x-2">
-                      <select
-                        value={order.status}
-                        onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                        className="text-xs rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                      >
-                        <option value="Processing">Processing</option>
-                        <option value="Shipped">Shipped</option>
-                        <option value="Delivered">Delivered</option>
-                        <option value="Cancelled">Cancelled</option>
-                      </select>
-                      <Link
-                        to={`/vendor/orders/${order.id}`}
-                        className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                      >
-                        View
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="mt-2">
-                  <h4 className="text-xs font-medium text-gray-500">ITEMS:</h4>
-                  <ul className="mt-1 space-y-1">
-                    {order.items.map((item, index) => (
-                      <li key={index} className="flex justify-between text-sm">
-                        <span className="text-gray-700">
-                          {item.quantity} × {item.name}
-                        </span>
-                        <span className="text-gray-900 font-medium">
-                          {formatCurrency(item.price * item.quantity)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <PageContainer maxWidth="lg">
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: 2,
+          mb: 3
+        }}
+      >
+        <Box>
+          <Typography variant="h4" fontWeight={700} gutterBottom>
+            Vendor Orders
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Manage incoming orders and update fulfillment status.
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* Filter Chips */}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
+        {STATUS_FILTERS.map((status) => (
+          <Chip
+            key={status}
+            label={status.charAt(0).toUpperCase() + status.slice(1)}
+            color={statusFilter === status ? 'primary' : 'default'}
+            variant={statusFilter === status ? 'filled' : 'outlined'}
+            onClick={() => setStatusFilter(status)}
+          />
+        ))}
+      </Box>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
       )}
-    </div>
+
+      {filteredOrders.length === 0 ? (
+        <EmptyState
+          icon={InventoryOutlinedIcon}
+          title="No orders found"
+          description={
+            statusFilter === 'all'
+              ? 'There are no orders to display yet.'
+              : `No orders currently have status "${statusFilter}".`
+          }
+        />
+      ) : (
+        <Stack spacing={2.5}>
+          {filteredOrders.map((order) => (
+            <Paper
+              key={order._id}
+              elevation={0}
+              sx={{
+                p: { xs: 2, sm: 3 },
+                borderRadius: 3,
+                border: '1px solid',
+                borderColor: 'divider'
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: { xs: 'flex-start', sm: 'center' },
+                  gap: 2,
+                  mb: 2
+                }}
+              >
+                <Box>
+                  <Typography variant="subtitle1" fontWeight={700}>
+                    Order #{String(order._id).slice(-8).toUpperCase()}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {new Date(order.createdAt || order.orderDate).toLocaleDateString('en-IN', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric'
+                    })}
+                  </Typography>
+                </Box>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.paymentStatus} />
+                  <FormControl size="small" sx={{ minWidth: 140 }}>
+                    <Select
+                      value={order.status || 'pending'}
+                      onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                    >
+                      {ORDER_STATUSES.map((s) => (
+                        <MenuItem key={s} value={s}>
+                          {s.charAt(0).toUpperCase() + s.slice(1)}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Box>
+              </Box>
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <Stack spacing={1} sx={{ my: 1.5 }}>
+                {(order.items || []).map((item, idx) => (
+                  <Box
+                    key={item._id || idx}
+                    sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}
+                  >
+                    <Typography variant="body2">
+                      {item.product?.name || 'Product'} × {item.quantity}
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600}>
+                      {formatCurrency(item.price * item.quantity)}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+
+              <Divider sx={{ my: 1.5 }} />
+
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 1
+                }}
+              >
+                <Typography variant="caption" color="text.secondary">
+                  Ship to: {order.shippingAddress}
+                </Typography>
+                <Typography variant="subtitle1" fontWeight={700} color="primary.main">
+                  Total: {formatCurrency(order.totalAmount)}
+                </Typography>
+              </Box>
+            </Paper>
+          ))}
+        </Stack>
+      )}
+    </PageContainer>
   );
 };
 

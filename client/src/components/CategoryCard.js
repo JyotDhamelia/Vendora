@@ -1,6 +1,7 @@
 import React from 'react';
-import { Card, CardContent, CardMedia, Typography, Box } from '@mui/material';
+import { Card, CardMedia, Typography, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 const CategoryCard = ({ category }) => {
     const navigate = useNavigate();
@@ -15,20 +16,21 @@ const CategoryCard = ({ category }) => {
                 cursor: 'pointer',
                 transition: 'all 0.3s ease',
                 '&:hover': {
-                    transform: 'translateY(-8px)',
+                    transform: 'translateY(-6px)',
                     boxShadow: '0 8px 20px rgba(0,0,0,0.1)'
                 },
                 borderRadius: 2,
                 overflow: 'hidden'
             }}
         >
-            <Box sx={{ position: 'relative' }}>
+            <Box sx={{ position: 'relative', height: 220 }}>
                 <CardMedia
                     component="img"
-                    height="200"
-                    image={category.image}
+                    image={getMediaUrl(category.image)}
                     alt={category.name}
                     sx={{
+                        width: '100%',
+                        height: '100%',
                         objectFit: 'cover',
                         transition: 'transform 0.3s ease',
                         '&:hover': {
@@ -42,7 +44,7 @@ const CategoryCard = ({ category }) => {
                         bottom: 0,
                         left: 0,
                         right: 0,
-                        background: 'linear-gradient(transparent, rgba(0,0,0,0.7))',
+                        background: 'linear-gradient(transparent, rgba(0,0,0,0.78))',
                         p: 2
                     }}
                 >
@@ -61,7 +63,11 @@ const CategoryCard = ({ category }) => {
                         variant="body2"
                         sx={{
                             color: 'rgba(255,255,255,0.9)',
-                            mt: 0.5
+                            mt: 0.5,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden'
                         }}
                     >
                         {category.description}

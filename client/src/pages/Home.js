@@ -6,8 +6,7 @@ import BannerSlider from '../components/BannerSlider';
 import CategoryCard from '../components/CategoryCard';
 import ProductCard from '../components/ProductCard';
 import { banners } from '../data/banners';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
 
 // Cache object for API responses
 const apiCache = {
@@ -238,23 +237,25 @@ const Home = () => {
                 <BannerSlider banners={banners} />
             </Box>
 
-            <Container maxWidth="lg">
+            <Container maxWidth="xl" sx={{ px: { xs: 1.5, sm: 3, md: 4 } }}>
                 {/* Categories Section */}
                 <SectionContainer id="categories">
                     <SectionTitle variant="h2">
                         Shop by Category
                     </SectionTitle>
                     {renderCategoryGrid()}
-                    <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-                        <Button
-                            variant="outlined"
-                            component={RouterLink}
-                            to="/categories"
-                            size="small"
-                        >
-                            View All Categories
-                        </Button>
-                    </Box>
+                    {categories.length > 0 && (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                            <Button
+                                variant="outlined"
+                                component={RouterLink}
+                                to="/categories"
+                                size="small"
+                            >
+                                View All Categories
+                            </Button>
+                        </Box>
+                    )}
                 </SectionContainer>
 
                 {/* Latest Products Section */}

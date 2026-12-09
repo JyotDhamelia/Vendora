@@ -18,8 +18,8 @@ import {
 import { Search as SearchIcon } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-
-const API_URL = 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 const Shops = () => {
     const navigate = useNavigate();
@@ -163,9 +163,10 @@ const Shops = () => {
                                             )}
                                     <CardMedia
                                         component="img"
-                                        image={shop.profilePicture ? `${API_URL}${shop.profilePicture}` : '/shop-placeholder.jpg'}
+                                        image={getMediaUrl(shop.profilePicture)}
                                         alt={shop.shopName}
                                                 onLoad={() => handleImageLoad(shop._id)}
+                                                onError={() => handleImageLoad(shop._id)}
                                                 sx={{
                                                     position: 'absolute',
                                                     top: 0,

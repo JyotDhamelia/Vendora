@@ -5,7 +5,6 @@ const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const fs = require('fs');
 const path = require('path');
-const multer = require('multer');
 const compression = require('compression');
 
 dotenv.config();
@@ -113,19 +112,9 @@ app.get('/', (req, res) => {
 });
 
 
-app.use((err, req, res, next) => {
-    console.error('Global error handler:', err);
-    if (err instanceof multer.MulterError) {
-        return res.status(400).json({
-            message: 'File upload error',
-            error: err.message
-        });
-    }
-    res.status(500).json({
-        message: 'Internal server error',
-        error: err.message
-    });
-});
+const errorHandler = require('./middleware/errorHandler');
+
+app.use(errorHandler);
 
 
 const PORT = process.env.PORT || 5000;

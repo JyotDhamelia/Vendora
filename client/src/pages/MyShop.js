@@ -8,21 +8,17 @@ import {
     Grid,
     CircularProgress,
     Alert,
-    CardMedia,
-    Divider,
     Rating,
     List,
     ListItem,
     ListItemIcon,
     ListItemText,
-    Chip,
     TextField,
     IconButton,
     Tooltip,
     Snackbar,
     Menu,
     MenuItem,
-    FormHelperText,
     Card,
     InputAdornment,
     Avatar,
@@ -38,11 +34,9 @@ import {
     Email as EmailIcon,
     LocationOn as LocationIcon,
     Edit as EditIcon,
-    Save as SaveIcon,
     Cancel as CancelIcon,
     Store as StoreIcon,
     AddCircle as AddCircleIcon,
-    MoreVert as MoreVertIcon,
     Delete as DeleteIcon,
     Facebook as FacebookIcon,
     Twitter as TwitterIcon,
@@ -58,146 +52,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
-
-const API_URL = 'http://localhost:5000';
-
-// Custom field component for inline editing
-const EditableField = ({
-    label,
-    value,
-    onSave,
-    icon,
-    multiline = false,
-    type = 'text',
-    validation = null,
-    rows = 1
-}) => {
-    const [isEditing, setIsEditing] = useState(false);
-    const [editValue, setEditValue] = useState(value);
-    const [error, setError] = useState('');
-
-    const handleEdit = () => {
-        setEditValue(value);
-        setIsEditing(true);
-    };
-
-    const handleCancel = () => {
-        setIsEditing(false);
-        setError('');
-    };
-
-    const handleSave = () => {
-        // Validate if validation function provided
-        if (validation) {
-            const validationError = validation(editValue);
-            if (validationError) {
-                setError(validationError);
-                return;
-            }
-        }
-
-        onSave(editValue);
-        setIsEditing(false);
-        setError('');
-    };
-
-    const handleChange = (e) => {
-        setEditValue(e.target.value);
-        if (validation) {
-            const validationError = validation(e.target.value);
-            setError(validationError || '');
-        }
-    };
-
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter' && !multiline) {
-            handleSave();
-        } else if (e.key === 'Escape') {
-            handleCancel();
-        }
-    };
-
-    return (
-        <Box sx={{ mb: 2, position: 'relative' }}>
-            {isEditing ? (
-                <Box>
-                    <TextField
-                        fullWidth
-                        variant="outlined"
-                        label={label}
-                        value={editValue}
-                        onChange={handleChange}
-                        onKeyDown={handleKeyDown}
-                        error={!!error}
-                        helperText={error}
-                        multiline={multiline}
-                        rows={rows}
-                        type={type}
-                        autoFocus
-                        InputProps={{
-                            startAdornment: icon && (
-                                <InputAdornment position="start">
-                                    {icon}
-                                </InputAdornment>
-                            ),
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <IconButton onClick={handleSave} color="primary" disabled={!!error}>
-                                        <CheckCircleIcon />
-                                    </IconButton>
-                                    <IconButton onClick={handleCancel} color="error">
-                                        <CancelIcon />
-                                    </IconButton>
-                                </InputAdornment>
-                            )
-                        }}
-                        sx={{ mb: 1 }}
-                    />
-                </Box>
-            ) : (
-                <Box sx={{
-                    p: 2,
-                    borderRadius: 1,
-                    position: 'relative',
-                    transition: 'all 0.2s',
-                    '&:hover': {
-                        bgcolor: 'rgba(0, 0, 0, 0.03)'
-                    }
-                }}>
-                    <Grid container alignItems="flex-start">
-                        {icon && (
-                            <Grid item sx={{ mr: 1.5, color: 'text.secondary', mt: multiline ? 0.5 : 0 }}>
-                                {icon}
-                            </Grid>
-                        )}
-                        <Grid item xs>
-                            <Typography variant="body2" color="text.secondary" gutterBottom>
-                                {label}
-                            </Typography>
-                            <Typography variant={multiline ? "body1" : "h6"} component="div" sx={{ whiteSpace: multiline ? 'pre-wrap' : 'normal' }}>
-                                {value || <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>Not provided</Typography>}
-                            </Typography>
-                        </Grid>
-                        <Grid item>
-                            <Tooltip title={`Edit ${label.toLowerCase()}`}>
-                                <IconButton
-                                    onClick={handleEdit}
-                                    size="small"
-                                    sx={{
-                                        opacity: 0.7,
-                                        '&:hover': { opacity: 1 }
-                                    }}
-                                >
-                                    <EditIcon fontSize="small" />
-                                </IconButton>
-                            </Tooltip>
-                        </Grid>
-                    </Grid>
-                </Box>
-            )}
-        </Box>
-    );
-};
+import { API_URL } from '../api/axiosClient';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 const MyShop = () => {
     const navigate = useNavigate();
@@ -226,6 +82,7 @@ const MyShop = () => {
         if (!authLoading) {
             fetchMyShop();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user, authLoading]);
 
     useEffect(() => {
@@ -294,57 +151,6 @@ const MyShop = () => {
 
     const handleAddProduct = () => {
         navigate('/add-product');
-    };
-
-    // Validation functions
-    const validateRequired = (value) => {
-        return value.trim() === '' ? 'This field is required' : '';
-    };
-
-    const validateDescription = (value) => {
-        return value.trim().length < 10 ? 'Description must be at least 10 characters' : '';
-    };
-
-    const validatePhone = (value) => {
-        return !/^\d{10}$/.test(value) ? 'Phone number must be exactly 10 digits' : '';
-    };
-
-    const validateEmail = (value) => {
-        return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? 'Invalid email format' : '';
-    };
-
-    // Update field handlers
-    const updateField = async (field, value) => {
-        try {
-            setLoading(true);
-
-            const formData = new FormData();
-            formData.append(field, value);
-
-            const token = localStorage.getItem('token');
-            const response = await axios.put(`${API_URL}/api/shops/${shop._id}`, formData, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-
-            setShop(response.data.shop);
-            setSnackbar({
-                open: true,
-                message: 'Updated successfully',
-                severity: 'success'
-            });
-
-        } catch (err) {
-            console.error(`Error updating ${field}:`, err);
-            setSnackbar({
-                open: true,
-                message: err.response?.data?.message || 'Update failed',
-                severity: 'error'
-            });
-        } finally {
-            setLoading(false);
-        }
     };
 
     // Handle social media operations
@@ -759,7 +565,7 @@ const MyShop = () => {
                                         boxShadow: 2
                                     }}
                                     alt={shop.shopName}
-                                    src={shop.profilePicture ? `${API_URL}${shop.profilePicture}` : '/shop-placeholder.jpg'}
+                                    src={getMediaUrl(shop.profilePicture, '/shop-placeholder.jpg')}
                                 />
 
                                 {/* Shop Name */}

@@ -7,9 +7,6 @@ import {
     Button,
     Box,
     Grid,
-    FormControlLabel,
-    Checkbox,
-    Link,
     Alert,
     CircularProgress,
     IconButton,
@@ -23,8 +20,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-
-const API_URL = 'http://localhost:5000';
+import { API_URL } from '../api/axiosClient';
+import { getMediaUrl } from '../utils/mediaUrl';
 
 const EditShop = () => {
     const navigate = useNavigate();
@@ -125,7 +122,7 @@ const EditShop = () => {
 
                 // Set preview URL for shop profile picture if exists
                 if (shopData.profilePicture) {
-                    setPreviewUrl(`${API_URL}${shopData.profilePicture}`);
+                    setPreviewUrl(getMediaUrl(shopData.profilePicture));
                 }
 
             } catch (err) {
