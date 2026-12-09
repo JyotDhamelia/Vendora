@@ -170,6 +170,7 @@ const BannerSlider = ({ banners }) => {
             setCurrentBanner((currentBanner + 1) % banners.length);
             setTimeout(() => setIsTransitioning(false), 400);
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentBanner, banners, isTransitioning]);
 
     useEffect(() => {
