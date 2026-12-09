@@ -9,13 +9,12 @@ const multer = require('multer');
 const compression = require('compression');
 
 dotenv.config();
-dotenv.config({ path: path.join(__dirname, 'stripe.env') });
 
 console.log('Environment Variables Loaded:', {
     emailUser: process.env.EMAIL_USER,
     emailPass: process.env.EMAIL_PASS ? 'Password is set' : 'Password is missing',
     nodeEnv: process.env.NODE_ENV,
-    stripeKey: process.env.STRIPE_SECRET_KEY ? 'Stripe key is set' : 'Stripe key is missing'
+    razorpayKey: process.env.RAZORPAY_KEY_ID ? 'Razorpay key is set' : 'Razorpay key is missing'
 });
 
 require('./models/User');

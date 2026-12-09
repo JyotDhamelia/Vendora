@@ -1,119 +1,199 @@
 const express = require('express');
 const router = express.Router();
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+const crypto = require('crypto');
+const Razorpay = require('razorpay');
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
 const auth = require('../middleware/auth');
 
-// Create payment intent
-router.post('/create-payment-intent', auth, async (req, res) => {
+function getRazorpayClient() {
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keyId || !keySecret) {
+        throw new Error('Razorpay credentials (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) are not configured');
+    }
+
+    return new Razorpay({
+        key_id: keyId,
+        key_secret: keySecret
+    });
+}
+
+function isSignatureValid(payload, signature, secret) {
+    if (!signature || !secret) {
+        return false;
+    }
+
+    const expectedSignature = crypto
+        .createHmac('sha256', secret)
+        .update(payload)
+        .digest('hex');
+
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
+    const receivedBuffer = Buffer.from(signature, 'utf8');
+
+    if (expectedBuffer.length !== receivedBuffer.length) {
+        return false;
+    }
+
+    return crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
+}
+
+// Create Razorpay order
+router.post('/create-order', auth, async (req, res) => {
     try {
-        const { cartId, amount } = req.body;
-        
-        // Validate the amount
-        if (!amount || amount <= 0) {
+        const { amount, currency = 'INR', orderId } = req.body;
+        const numericAmount = Number(amount);
+
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
             return res.status(400).json({ error: 'Invalid amount' });
         }
 
-        // Create a PaymentIntent with the order amount and currency
-        const paymentIntent = await stripe.paymentIntents.create({
-            amount: Math.round(amount * 100), // Convert to cents
-            currency: 'usd',
-            metadata: { cartId, userId: req.user.id }
+        const razorpay = getRazorpayClient();
+        const razorpayOrder = await razorpay.orders.create({
+            amount: Math.round(numericAmount * 100), // Convert to paise
+            currency,
+            receipt: orderId ? `order_${orderId}` : `rcpt_${Date.now()}`,
+            notes: {
+                userId: req.user.id,
+                ...(orderId ? { orderId: String(orderId) } : {})
+            }
         });
 
+        if (orderId) {
+            await Order.findOneAndUpdate(
+                { _id: orderId, user: req.user.id },
+                { razorpayOrderId: razorpayOrder.id }
+            );
+        }
+
         res.json({
-            clientSecret: paymentIntent.client_secret,
-            paymentIntentId: paymentIntent.id
+            orderId: razorpayOrder.id,
+            amount: razorpayOrder.amount,
+            currency: razorpayOrder.currency,
+            keyId: process.env.RAZORPAY_KEY_ID
         });
     } catch (error) {
-        console.error('Payment error:', error);
-        res.status(500).json({ error: error.message });
+        console.error('Razorpay order creation error:', error);
+        res.status(500).json({ error: error.message || 'Failed to create payment order' });
     }
 });
 
-// Webhook for Stripe events
-router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    let event;
-
+// Verify Razorpay payment signature
+router.post('/verify', auth, async (req, res) => {
     try {
-        event = stripe.webhooks.constructEvent(
-            req.body,
-            sig,
-            process.env.STRIPE_WEBHOOK_SECRET
+        const {
+            razorpay_order_id,
+            razorpay_payment_id,
+            razorpay_signature,
+            orderId
+        } = req.body;
+
+        if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+            return res.status(400).json({ error: 'Missing payment verification details' });
+        }
+
+        const keySecret = process.env.RAZORPAY_KEY_SECRET;
+        if (!keySecret) {
+            return res.status(500).json({ error: 'RAZORPAY_KEY_SECRET is not configured' });
+        }
+
+        const payload = `${razorpay_order_id}|${razorpay_payment_id}`;
+        const valid = isSignatureValid(payload, razorpay_signature, keySecret);
+
+        const orderQuery = orderId
+            ? { _id: orderId, user: req.user.id }
+            : { razorpayOrderId: razorpay_order_id, user: req.user.id };
+
+        if (!valid) {
+            await Order.findOneAndUpdate(orderQuery, {
+                paymentStatus: 'failed',
+                status: 'cancelled'
+            });
+            return res.status(400).json({ error: 'Invalid payment signature' });
+        }
+
+        const updatedOrder = await Order.findOneAndUpdate(
+            orderQuery,
+            {
+                paymentStatus: 'completed',
+                status: 'processing',
+                razorpayOrderId: razorpay_order_id,
+                razorpayPaymentId: razorpay_payment_id
+            },
+            { new: true }
         );
+
+        await Cart.findOneAndUpdate(
+            { user: req.user.id },
+            { items: [] }
+        );
+
+        res.json({
+            success: true,
+            order: updatedOrder
+        });
+    } catch (error) {
+        console.error('Payment verification error:', error);
+        res.status(500).json({ error: 'Failed to verify payment' });
+    }
+});
+
+// Optional webhook for Razorpay events (only active if RAZORPAY_WEBHOOK_SECRET is set)
+router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+        return res.status(503).json({ error: 'Razorpay webhook secret is not configured' });
+    }
+
+    const signature = req.headers['x-razorpay-signature'];
+    const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body);
+
+    if (!isSignatureValid(rawBody, signature, webhookSecret)) {
+        return res.status(400).send('Webhook Error: Invalid signature');
+    }
+
+    let event;
+    try {
+        event = JSON.parse(rawBody);
     } catch (err) {
-        console.error(`Webhook Error: ${err.message}`);
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    // Handle the event
-    switch (event.type) {
-        case 'payment_intent.succeeded':
-            const paymentIntent = event.data.object;
-            await handlePaymentSucceeded(paymentIntent);
-            break;
-        case 'payment_intent.payment_failed':
-            const paymentFailed = event.data.object;
-            await handlePaymentFailed(paymentFailed);
-            break;
-        default:
-            console.log(`Unhandled event type ${event.type}`);
+    const paymentEntity = event.payload?.payment?.entity;
+    if (paymentEntity?.order_id) {
+        if (event.event === 'payment.captured') {
+            await Order.findOneAndUpdate(
+                { razorpayOrderId: paymentEntity.order_id },
+                {
+                    paymentStatus: 'completed',
+                    status: 'processing',
+                    razorpayPaymentId: paymentEntity.id
+                }
+            );
+        } else if (event.event === 'payment.failed') {
+            await Order.findOneAndUpdate(
+                { razorpayOrderId: paymentEntity.order_id },
+                {
+                    paymentStatus: 'failed',
+                    status: 'cancelled'
+                }
+            );
+        }
     }
 
     res.json({ received: true });
 });
 
-async function handlePaymentSucceeded(paymentIntent) {
-    try {
-        // Update order status to 'paid' or similar
-        await Order.findOneAndUpdate(
-            { paymentIntentId: paymentIntent.id },
-            { 
-                paymentStatus: 'completed',
-                status: 'processing' 
-            },
-            { new: true }
-        );
-
-        // Here you might want to clear the user's cart
-        // and send order confirmation email, etc.
-    } catch (error) {
-        console.error('Error handling payment success:', error);
-    }
-}
-
-async function handlePaymentFailed(paymentIntent) {
-    try {
-        await Order.findOneAndUpdate(
-            { paymentIntentId: paymentIntent.id },
-            { 
-                paymentStatus: 'failed',
-                status: 'cancelled' 
-            },
-            { new: true }
-        );
-    } catch (error) {
-        console.error('Error handling payment failure:', error);
-    }
-}
-
-// Get payment methods
+// Get supported payment methods
 router.get('/payment-methods', auth, async (req, res) => {
-    try {
-        // This would typically fetch saved payment methods for the user
-        // For now, we'll just return some dummy data
-        res.json({
-            methods: [
-                { id: 'card_1', type: 'card', last4: '4242', brand: 'visa' },
-                { id: 'card_2', type: 'card', last4: '5555', brand: 'mastercard' }
-            ]
-        });
-    } catch (error) {
-        console.error('Error fetching payment methods:', error);
-        res.status(500).json({ error: 'Server error' });
-    }
+    res.json({
+        methods: [
+            { id: 'razorpay', type: 'razorpay', label: 'Razorpay (UPI, Cards, NetBanking, Wallets)' },
+            { id: 'cod', type: 'cod', label: 'Cash on Delivery' }
+        ]
+    });
 });
 
 module.exports = router;

@@ -1,18 +1,37 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import formatCurrency from '../utils/formatCurrency';
 
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+const loadRazorpayScript = () => {
+  if (window.Razorpay) {
+    return Promise.resolve(true);
+  }
+
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 const Checkout = () => {
-  const { cart, clearCart } = useCart();
+  const { cart, fetchCart } = useCart();
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
+    name: user?.name || '',
+    email: user?.email || '',
     address: '',
     city: '',
     state: '',
     zip: '',
-    paymentMethod: 'credit_card',
+    paymentMethod: 'razorpay',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -32,31 +51,102 @@ const Checkout = () => {
     setError('');
 
     try {
-      // Process payment and create order
-      const orderData = {
-        ...formData,
-        items: cart.items,
-        total: cart.total,
+      const headers = { 'x-auth-token': user?.token };
+      const shippingAddress = `${formData.address}, ${formData.city}, ${formData.state} ${formData.zip}`;
+      const orderItems = cart.items.map((item) => ({
+        product: item.product?._id || item.product,
+        quantity: item.quantity,
+        price: item.price
+      }));
+
+      const { data: createdOrder } = await axios.post(
+        `${API_URL}/api/orders`,
+        {
+          items: orderItems,
+          shippingAddress,
+          paymentMethod: formData.paymentMethod,
+          totalAmount: cart.total
+        },
+        { headers }
+      );
+
+      if (formData.paymentMethod === 'cod') {
+        await fetchCart();
+        navigate('/orders');
+        return;
+      }
+
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        setError('Unable to load Razorpay checkout. Please check your connection and try again.');
+        setLoading(false);
+        return;
+      }
+
+      const { data: razorpayData } = await axios.post(
+        `${API_URL}/api/payment/create-order`,
+        {
+          amount: cart.total,
+          currency: 'INR',
+          orderId: createdOrder._id
+        },
+        { headers }
+      );
+
+      const options = {
+        key: razorpayData.keyId || process.env.REACT_APP_RAZORPAY_KEY_ID,
+        amount: razorpayData.amount,
+        currency: razorpayData.currency,
+        name: 'Vendora',
+        description: `Order #${createdOrder._id}`,
+        order_id: razorpayData.orderId,
+        prefill: {
+          name: formData.name,
+          email: formData.email
+        },
+        handler: async (response) => {
+          try {
+            await axios.post(
+              `${API_URL}/api/payment/verify`,
+              {
+                ...response,
+                orderId: createdOrder._id
+              },
+              { headers }
+            );
+            await fetchCart();
+            navigate('/orders');
+          } catch (verifyErr) {
+            console.error('Payment verification error:', verifyErr);
+            setError(verifyErr.response?.data?.error || 'Payment verification failed.');
+            setLoading(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setLoading(false);
+          }
+        },
+        theme: {
+          color: '#2563eb'
+        }
       };
 
-      // TODO: Replace with actual API call
-      console.log('Submitting order:', orderData);
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Clear cart and redirect to success page
-      clearCart();
-      navigate('/order-success');
+      const razorpayInstance = new window.Razorpay(options);
+      razorpayInstance.on('payment.failed', (response) => {
+        console.error('Razorpay payment failed:', response.error);
+        setError(response.error?.description || 'Payment failed. Please try again.');
+        setLoading(false);
+      });
+      razorpayInstance.open();
     } catch (err) {
-      setError('Failed to process order. Please try again.');
+      setError(err.response?.data?.error || 'Failed to process order. Please try again.');
       console.error('Checkout error:', err);
-    } finally {
       setLoading(false);
     }
   };
 
-  if (cart.items.length === 0) {
+  if (!cart || !cart.items || cart.items.length === 0) {
     return (
       <div className="container mx-auto p-4">
         <h1 className="text-2xl font-bold mb-4">Your cart is empty</h1>
@@ -160,23 +250,23 @@ const Checkout = () => {
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="credit_card"
-                    checked={formData.paymentMethod === 'credit_card'}
+                    value="razorpay"
+                    checked={formData.paymentMethod === 'razorpay'}
                     onChange={handleChange}
                     className="h-4 w-4 text-blue-600"
                   />
-                  <span className="ml-2">Credit Card</span>
+                  <span className="ml-2">Razorpay (UPI, Cards, NetBanking, Wallets)</span>
                 </label>
                 <label className="flex items-center">
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="paypal"
-                    checked={formData.paymentMethod === 'paypal'}
+                    value="cod"
+                    checked={formData.paymentMethod === 'cod'}
                     onChange={handleChange}
                     className="h-4 w-4 text-blue-600"
                   />
-                  <span className="ml-2">PayPal</span>
+                  <span className="ml-2">Cash on Delivery</span>
                 </label>
               </div>
             </div>
@@ -190,7 +280,7 @@ const Checkout = () => {
               disabled={loading}
               className={`mt-6 w-full bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {loading ? 'Processing...' : 'Place Order'}
+              {loading ? 'Processing...' : formData.paymentMethod === 'razorpay' ? 'Pay with Razorpay' : 'Place Order'}
             </button>
           </form>
         </div>
@@ -201,7 +291,7 @@ const Checkout = () => {
             
             <div className="space-y-2 mb-4">
               {cart.items.map((item) => (
-                <div key={item.id} className="flex justify-between">
+                <div key={item._id || item.product?._id || item.id} className="flex justify-between">
                   <span>{item.name} x {item.quantity}</span>
                   <span>{formatCurrency(item.price * item.quantity)}</span>
                 </div>

@@ -44,6 +44,12 @@ const orderSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    razorpayOrderId: {
+        type: String
+    },
+    razorpayPaymentId: {
+        type: String
+    },
     orderDate: {
         type: Date,
         default: Date.now
