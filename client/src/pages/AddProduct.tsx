@@ -18,13 +18,16 @@ import {
   PhotoCamera as PhotoCameraIcon,
   CloudUpload as CloudUploadIcon,
   ArrowBack as ArrowBackIcon,
-  Save as SaveIcon
+  Save as SaveIcon,
+  AutoAwesome as AutoAwesomeIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { ProductFormSchema } from '@vendora/shared';
 import axiosClient from '../api/axiosClient';
 import { useAppSelector } from '../store/hooks';
 import { FieldErrors, validateWithSchema } from '../utils/validateForm';
+import { useAIStatus } from '../hooks/useAIStatus';
+import AIDescriptionDialog from '../components/AIDescriptionDialog';
 
 const categories = [
   'Electronics',
@@ -62,6 +65,8 @@ const AddProduct: React.FC = () => {
   });
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const { status: aiStatus } = useAIStatus();
   const [errors, setErrors] = useState<FieldErrors<Record<string, unknown>>>({});
   const [notification, setNotification] = useState<{
     open: boolean;
@@ -170,18 +175,30 @@ const AddProduct: React.FC = () => {
     <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
       <Box sx={{ py: 2, backgroundColor: 'white', borderBottom: '1px solid #eaeaea' }}>
         <Container maxWidth="lg">
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-            <Button
-              onClick={() => navigate('/my-products')}
-              startIcon={<ArrowBackIcon />}
-              color="inherit"
-              size="small"
-            >
-              Back
-            </Button>
-            <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
-              Add New Product
-            </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+              <Button
+                onClick={() => navigate('/my-products')}
+                startIcon={<ArrowBackIcon />}
+                color="inherit"
+                size="small"
+              >
+                Back
+              </Button>
+              <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
+                Add New Product
+              </Typography>
+            </Box>
+            {aiStatus.description && (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<AutoAwesomeIcon />}
+                onClick={() => setAiDialogOpen(true)}
+              >
+                Generate with AI
+              </Button>
+            )}
           </Box>
         </Container>
       </Box>
@@ -348,6 +365,20 @@ const AddProduct: React.FC = () => {
           {notification.message}
         </Alert>
       </Snackbar>
+      <AIDescriptionDialog
+        open={aiDialogOpen}
+        onClose={() => setAiDialogOpen(false)}
+        currentCategory={formData.category}
+        imageFile={formData.image}
+        onApplyFields={(fields) =>
+          setFormData((prev) => ({
+            ...prev,
+            ...(fields.name !== undefined ? { name: fields.name } : {}),
+            ...(fields.description !== undefined ? { description: fields.description } : {}),
+            ...(fields.category !== undefined ? { category: fields.category } : {})
+          }))
+        }
+      />
     </Box>
   );
 };

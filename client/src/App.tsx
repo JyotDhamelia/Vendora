@@ -10,6 +10,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AppRoutes from './app/AppRoutes';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import ChatWidget from './components/ChatWidget';
 
 const AppShell: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -33,6 +34,7 @@ const AppShell: React.FC = () => {
           </main>
           <Footer />
         </div>
+        <ChatWidget />
       </Router>
       <Snackbar
         open={notification.open}

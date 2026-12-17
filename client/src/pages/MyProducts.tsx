@@ -35,7 +35,8 @@ import {
   Visibility as VisibilityIcon,
   ToggleOn as ActiveIcon,
   ToggleOff as InactiveIcon,
-  ArrowBack as ArrowBackIcon
+  ArrowBack as ArrowBackIcon,
+  AutoAwesome as AutoAwesomeIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { Product } from '@vendora/shared';
@@ -43,6 +44,8 @@ import axiosClient from '../api/axiosClient';
 import { useAppSelector } from '../store/hooks';
 import formatCurrency from '../utils/formatCurrency';
 import { getMediaUrl } from '../utils/mediaUrl';
+import { useAIStatus } from '../hooks/useAIStatus';
+import AIDescriptionDialog from '../components/AIDescriptionDialog';
 
 const PRODUCT_CATEGORIES = [
   'Electronics',
@@ -86,6 +89,8 @@ const MyProducts: React.FC = () => {
     isActive: true
   });
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const { status: aiStatus } = useAIStatus();
 
   const fetchVendorProducts = useCallback(async () => {
     try {
@@ -326,7 +331,19 @@ const MyProducts: React.FC = () => {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Edit Product</DialogTitle>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          Edit Product
+          {aiStatus.description && (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<AutoAwesomeIcon />}
+              onClick={() => setAiDialogOpen(true)}
+            >
+              Generate with AI
+            </Button>
+          )}
+        </DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
@@ -385,6 +402,21 @@ const MyProducts: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <AIDescriptionDialog
+        open={aiDialogOpen}
+        onClose={() => setAiDialogOpen(false)}
+        currentCategory={editFormData.category}
+        imageUrl={selectedProduct?.image}
+        onApplyFields={(fields) =>
+          setEditFormData((prev) => ({
+            ...prev,
+            ...(fields.name !== undefined ? { name: fields.name } : {}),
+            ...(fields.description !== undefined ? { description: fields.description } : {}),
+            ...(fields.category !== undefined ? { category: fields.category } : {})
+          }))
+        }
+      />
 
       <Snackbar
         open={notification.open}

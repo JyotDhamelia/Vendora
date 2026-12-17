@@ -1,10 +1,10 @@
-import axios from 'axios';
+import axios, { AxiosRequestConfig } from 'axios';
 
 export const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 const axiosClient = axios.create({
   baseURL: API_URL,
-  timeout: 15000
+  timeout: 60000
 });
 
 axiosClient.interceptors.request.use(
@@ -16,6 +16,22 @@ axiosClient.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+axiosClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error?.config as (AxiosRequestConfig & { _retried?: boolean }) | undefined;
+    const isIdempotentGet = (config?.method || '').toLowerCase() === 'get';
+    const isNetworkOrTimeout =
+      !error?.response && (error?.code === 'ECONNABORTED' || error?.message === 'Network Error');
+
+    if (config && isIdempotentGet && isNetworkOrTimeout && !config._retried) {
+      config._retried = true;
+      return axiosClient(config);
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default axiosClient;

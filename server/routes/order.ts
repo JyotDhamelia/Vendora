@@ -4,6 +4,8 @@ import { validate } from '../middleware/validate';
 import { CreateOrderSchema, UpdateOrderStatusSchema } from '@vendora/shared';
 import Order from '../models/Order';
 import Cart from '../models/Cart';
+import { requireRole } from '../middleware/role';
+import { getVendorOrders } from '../services/vendorAnalyticsService';
 
 const router = express.Router();
 
@@ -49,6 +51,21 @@ router.get('/', auth, async (req: AuthRequest, res: Response): Promise<void> => 
     res.status(500).json({ error: 'Server error' });
   }
 });
+
+router.get(
+  '/vendor',
+  auth,
+  requireRole('vendor'),
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const orders = await getVendorOrders(req.user!.userId);
+      res.json(orders);
+    } catch (error) {
+      console.error('Error fetching vendor orders:', error);
+      res.status(500).json({ error: 'Server error' });
+    }
+  }
+);
 
 router.get('/:id', auth, async (req: AuthRequest, res: Response): Promise<void> => {
   try {

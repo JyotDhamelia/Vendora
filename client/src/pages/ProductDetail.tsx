@@ -20,11 +20,17 @@ import {
   Tabs,
   CircularProgress,
   Alert,
-  TextField
+  TextField,
+  Skeleton,
+  Stack
 } from '@mui/material';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
+import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Product } from '@vendora/shared';
 import axiosClient from '../api/axiosClient';
+import { useAIStatus } from '../hooks/useAIStatus';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { addToCart } from '../store/slices/cartSlice';
 import formatCurrency from '../utils/formatCurrency';
@@ -36,6 +42,15 @@ interface ProductReview {
   comment: string;
   userName?: string;
   createdAt?: string;
+}
+
+interface ReviewSummaryData {
+  summary: string;
+  pros: string[];
+  cons: string[];
+  sentiment: 'positive' | 'mixed' | 'negative';
+  reviewCount: number;
+  generatedAt: string;
 }
 
 const TabPanel: React.FC<{
@@ -64,6 +79,9 @@ const ProductDetail: React.FC = () => {
   const [reviewRating, setReviewRating] = useState<number>(0);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const { status: aiStatus } = useAIStatus();
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummaryData | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
 
   useEffect(() => {
     const fetchProductDetails = async () => {
@@ -91,6 +109,31 @@ const ProductDetail: React.FC = () => {
       fetchProductDetails();
     }
   }, [productId]);
+
+  useEffect(() => {
+    if (!productId || !aiStatus.reviewSummary) {
+      setReviewSummary(null);
+      return;
+    }
+    let active = true;
+    setSummaryLoading(true);
+    axiosClient
+      .get<ReviewSummaryData>(`/api/products/${productId}/review-summary`)
+      .then((res) => {
+        if (active && res.status === 200 && res.data?.summary) {
+          setReviewSummary(res.data);
+        }
+      })
+      .catch(() => {
+        if (active) setReviewSummary(null);
+      })
+      .finally(() => {
+        if (active) setSummaryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [productId, aiStatus.reviewSummary]);
 
   const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value, 10);
@@ -252,6 +295,96 @@ const ProductDetail: React.FC = () => {
         </TabPanel>
 
         <TabPanel value={tabValue} index={1}>
+          {aiStatus.reviewSummary && summaryLoading && (
+            <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 2 }}>
+              <Skeleton variant="text" width="35%" height={28} />
+              <Skeleton variant="text" width="90%" />
+              <Skeleton variant="text" width="75%" />
+            </Paper>
+          )}
+
+          {aiStatus.reviewSummary && !summaryLoading && reviewSummary && (
+            <Paper
+              variant="outlined"
+              sx={{ p: 2.5, mb: 3, borderRadius: 2, bgcolor: 'action.hover' }}
+            >
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                flexWrap="wrap"
+                gap={1}
+                sx={{ mb: 1.5 }}
+              >
+                <Stack direction="row" alignItems="center" gap={1}>
+                  <AutoAwesomeIcon fontSize="small" color="primary" />
+                  <Typography variant="subtitle1" fontWeight={700}>
+                    What customers say
+                  </Typography>
+                </Stack>
+                <Chip
+                  size="small"
+                  label={
+                    reviewSummary.sentiment.charAt(0).toUpperCase() +
+                    reviewSummary.sentiment.slice(1)
+                  }
+                  color={
+                    reviewSummary.sentiment === 'positive'
+                      ? 'success'
+                      : reviewSummary.sentiment === 'negative'
+                        ? 'error'
+                        : 'warning'
+                  }
+                />
+              </Stack>
+
+              <Typography variant="body2" sx={{ mb: 2 }}>
+                {reviewSummary.summary}
+              </Typography>
+
+              <Grid container spacing={2} sx={{ mb: 1.5 }}>
+                {reviewSummary.pros.length > 0 && (
+                  <Grid item xs={12} sm={6}>
+                    <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 0.5 }}>
+                      <ThumbUpOutlinedIcon fontSize="small" color="success" />
+                      <Typography variant="caption" fontWeight={700} color="success.main">
+                        Pros
+                      </Typography>
+                    </Stack>
+                    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                      {reviewSummary.pros.map((pro, idx) => (
+                        <Typography component="li" variant="body2" key={idx}>
+                          {pro}
+                        </Typography>
+                      ))}
+                    </Box>
+                  </Grid>
+                )}
+                {reviewSummary.cons.length > 0 && (
+                  <Grid item xs={12} sm={6}>
+                    <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 0.5 }}>
+                      <ThumbDownOutlinedIcon fontSize="small" color="error" />
+                      <Typography variant="caption" fontWeight={700} color="error.main">
+                        Cons
+                      </Typography>
+                    </Stack>
+                    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                      {reviewSummary.cons.map((con, idx) => (
+                        <Typography component="li" variant="body2" key={idx}>
+                          {con}
+                        </Typography>
+                      ))}
+                    </Box>
+                  </Grid>
+                )}
+              </Grid>
+
+              <Typography variant="caption" color="text.secondary">
+                AI-generated from {reviewSummary.reviewCount} reviews
+              </Typography>
+            </Paper>
+          )}
+
           {reviews.length === 0 ? (
             <Typography color="text.secondary" sx={{ mb: 3 }}>
               No reviews yet. Be the first to review this product!

@@ -4,9 +4,18 @@ import Shop from '../models/Shop';
 import Category from '../models/Category';
 import auth, { AuthRequest } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { ProductFormSchema } from '@vendora/shared';
+import { ProductFormSchema, ProductReviewInputSchema } from '@vendora/shared';
 import { createImageUpload } from '../config/upload';
 import { uploadImageBuffer, deleteImageByUrl } from '../services/cloudinaryService';
+import ProductReview from '../models/ProductReview';
+import { createAIRateLimiter } from '../middleware/aiRateLimit';
+import { getOrTriggerReviewSummary } from '../services/ai/reviewSummaryService';
+import {
+  invalidateVectorCache,
+  scheduleProductEmbedding
+} from '../services/ai/embeddingService';
+
+const reviewSummaryLimiter = createAIRateLimiter('reviewSummary');
 
 const router = express.Router();
 const upload = createImageUpload();
@@ -136,6 +145,7 @@ router.post(
       });
 
       await product.save();
+      scheduleProductEmbedding(String(product._id));
       res.status(201).json({ message: 'Product created successfully', product });
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : 'Error creating product';
@@ -174,6 +184,7 @@ router.put('/:id', auth, async (req: AuthRequest, res: Response): Promise<void> 
     if (isActive !== undefined) product.isActive = Boolean(isActive);
 
     await product.save();
+    scheduleProductEmbedding(String(product._id));
     res.json({ message: 'Product updated successfully', product });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Error updating product';
@@ -197,6 +208,7 @@ router.patch('/:id/toggle-status', auth, async (req: AuthRequest, res: Response)
     product.isActive =
       req.body.isActive !== undefined ? Boolean(req.body.isActive) : !product.isActive;
     await product.save();
+    invalidateVectorCache();
 
     res.json({ message: 'Product status updated successfully', product });
   } catch (error: unknown) {
@@ -223,11 +235,153 @@ router.delete('/:id', auth, async (req: AuthRequest, res: Response): Promise<voi
     }
 
     await Product.findByIdAndDelete(req.params.id);
+    invalidateVectorCache();
     res.json({ message: 'Product deleted successfully' });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Error deleting product';
     res.status(500).json({ message: 'Error deleting product', error: msg });
   }
 });
+
+router.get('/:id/reviews', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const reviews = await ProductReview.find({ product: req.params.id })
+      .sort({ createdAt: -1 })
+      .select('rating comment userName user createdAt updatedAt')
+      .lean();
+
+    const totalReviews = reviews.length;
+    const averageRating =
+      totalReviews > 0
+        ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews).toFixed(1))
+        : 0;
+
+    res.json({ reviews, totalReviews, averageRating });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Error fetching reviews';
+    res.status(500).json({ message: 'Error fetching reviews', error: msg });
+  }
+});
+
+router.post(
+  '/:id/reviews',
+  auth,
+  validate(ProductReviewInputSchema),
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const product = await Product.findById(req.params.id).select('_id');
+      if (!product) {
+        res.status(404).json({ message: 'Product not found' });
+        return;
+      }
+
+      const { rating, comment } = req.body as { rating: number; comment: string };
+      const review = await ProductReview.create({
+        product: req.params.id,
+        user: req.user!.userId,
+        rating,
+        comment,
+        userName: req.user!.name
+      });
+
+      res.status(201).json({ review });
+    } catch (error: unknown) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        (error as { code?: number }).code === 11000
+      ) {
+        res.status(409).json({ message: 'You have already reviewed this product' });
+        return;
+      }
+      const msg = error instanceof Error ? error.message : 'Error creating review';
+      res.status(500).json({ message: 'Error creating review', error: msg });
+    }
+  }
+);
+
+router.put(
+  '/:id/reviews/:reviewId',
+  auth,
+  validate(ProductReviewInputSchema),
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const review = await ProductReview.findOne({
+        _id: req.params.reviewId,
+        product: req.params.id
+      });
+      if (!review) {
+        res.status(404).json({ message: 'Review not found' });
+        return;
+      }
+      if (review.user.toString() !== req.user!.userId) {
+        res.status(403).json({ message: 'Not authorized to edit this review' });
+        return;
+      }
+
+      const { rating, comment } = req.body as { rating: number; comment: string };
+      review.rating = rating;
+      review.comment = comment;
+      await review.save();
+
+      res.json({ review });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Error updating review';
+      res.status(500).json({ message: 'Error updating review', error: msg });
+    }
+  }
+);
+
+router.delete(
+  '/:id/reviews/:reviewId',
+  auth,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const review = await ProductReview.findOne({
+        _id: req.params.reviewId,
+        product: req.params.id
+      });
+      if (!review) {
+        res.status(404).json({ message: 'Review not found' });
+        return;
+      }
+      if (review.user.toString() !== req.user!.userId) {
+        res.status(403).json({ message: 'Not authorized to delete this review' });
+        return;
+      }
+
+      await ProductReview.deleteOne({ _id: review._id });
+      res.json({ message: 'Review deleted' });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Error deleting review';
+      res.status(500).json({ message: 'Error deleting review', error: msg });
+    }
+  }
+);
+
+router.get(
+  '/:id/review-summary',
+  reviewSummaryLimiter,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const summary = await getOrTriggerReviewSummary(String(req.params.id));
+      if (!summary) {
+        res.status(204).send();
+        return;
+      }
+
+      res.json({
+        summary: summary.summary,
+        pros: summary.pros,
+        cons: summary.cons,
+        sentiment: summary.sentiment,
+        reviewCount: summary.reviewCount,
+        generatedAt: summary.generatedAt
+      });
+    } catch {
+      res.status(204).send();
+    }
+  }
+);
 
 export default router;

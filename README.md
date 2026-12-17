@@ -138,3 +138,84 @@ Runs at `http://localhost:3000`.
 | `client/` | `npm start` | Start React development server |
 | `client/` | `npm run build` | Build optimized production bundle |
 | `client/` | `npm test` | Run React test runner |
+
+
+---
+
+## AI Features Integration
+
+Vendora integrates four optional, failure-tolerant AI features powered by a provider-abstracted backend layer (`server/services/ai/`):
+
+1. **F1 — Semantic Product Search & RAG Shopping Assistant**
+   - `GET /api/ai/search` embeds natural-language queries (extracting price constraints like `"under 2000"`) and ranks active products via vector search, falling back to keyword search if AI is unavailable.
+   - `POST /api/ai/chat` (authenticated) retrieves top matching products and streams grounded recommendations via Server-Sent Events (`ChatWidget.tsx`) with clickable product cards.
+2. **F2 — AI Review Summaries**
+   - `GET /api/products/:id/review-summary` summarizes up to 50 recent product reviews into `summary`, `pros[]`, `cons[]`, and `sentiment`, cached in MongoDB (`ReviewSummary`) with background invalidation.
+3. **F3 — AI Product Description Generator (Vendors)**
+   - `POST /api/ai/product-draft` generates structured product copy (`title`, `shortDescription`, `description`, `features[]`, `tags[]`, `suggestedCategory`) from keywords and an optional image, populating form fields as an editable draft.
+4. **F4 — Natural-Language Vendor Analytics (Vendors)**
+   - `POST /api/ai/vendor-analytics` converts a vendor's question into a whitelisted JSON intent, builds a server-side MongoDB aggregation strictly scoped to `req.user.userId`, and renders a table + Recharts chart in `VendorOrders.tsx`.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  UI["React + MUI Client"] -->|"GET /api/ai/search & SSE /api/ai/chat"| AI["AI Routes (JWT + Role + Rate Limit)"]
+  UI -->|"POST /api/ai/product-draft & vendor-analytics"| AI
+  UI -->|"GET /api/products/:id/review-summary"| Prod["Product Routes"]
+  AI --> Provider["AIProvider (GeminiProvider)"]
+  Prod --> Provider
+  AI --> Vec["vectorSearch (Atlas or Memory)"]
+  AI --> Analytics["vendorAnalyticsService (MongoDB Aggregation)"]
+  Prod --> Cache["MongoDB ReviewSummary Cache"]
+```
+
+### AI Environment Variables
+
+Configure these in `server/.env` (see `server/.env.example` for defaults):
+
+- `AI_ENABLED=true` (master switch; when `false`, AI UI hides and endpoints return `503`)
+- `AI_PROVIDER=gemini`
+- `AI_API_KEY=<your_gemini_api_key>`
+- `AI_CHAT_MODEL=gemini-2.5-flash`
+- `AI_EMBEDDING_MODEL=text-embedding-004`
+- `AI_EMBEDDING_DIM=768`
+- `AI_VECTOR_BACKEND=memory` (`atlas` in production, `memory` for local development)
+- Feature toggles: `AI_SEARCH_ENABLED`, `AI_REVIEW_SUMMARY_ENABLED`, `AI_DESCRIPTION_ENABLED`, `AI_ANALYTICS_ENABLED`
+
+### Atlas Vector Index & Embedding Backfill
+
+1. In MongoDB Atlas, create a Vector Search index named `product_embedding_index` on the `products` collection using `server/config/atlasVectorIndex.json`.
+2. Run the resumable backfill script from `server/`:
+   ```bash
+   npx tsx scripts/backfillEmbeddings.ts
+   ```
+   *(If you change `AI_EMBEDDING_MODEL` or `AI_EMBEDDING_DIM`, update the Atlas index dimension and re-run the backfill.)*
+
+### Demo Seed & Running Tests
+
+```bash
+# Seed demo vendor, products, reviews, and orders
+npx tsx server/scripts/seedAiDemo.ts
+
+# Run backend Jest suite (uses mocked AI provider + mongodb-memory-server)
+npm test --workspace=server
+
+# Typecheck & lint
+npm run typecheck
+npm run lint
+```
+
+- **Demo Vendor**: `vendor.demo@vendora.local` / `DemoVendor@123`
+- **Demo Customer**: `aarav.demo@vendora.local` / `DemoUser@123`
+
+### Render Free-Tier Keep-Alive
+
+- `GET /health` returns `200 { status: "ok", uptime }` with zero DB or AI calls.
+- Configure an external pinger (e.g., UptimeRobot every 5 minutes) against `https://<your-service>.onrender.com/health` to prevent free-tier spin-down. Never ping `/api/ai/*` endpoints.
+
+### Design Decisions
+
+- **Provider Abstraction (`AIProvider`)**: Isolates `@google/genai` inside `server/services/ai/geminiProvider.ts` with centralized timeouts, retries, Zod validation, and `AIUnavailableError` so routes degrade gracefully and switching providers touches only one folder.
+- **Intent-Based Vendor Analytics**: The LLM never writes raw MongoDB queries; it emits a strict Zod-validated `AnalyticsIntent`, and the server injects `vendorId` from the verified JWT into pre-built aggregation templates with `maxTimeMS(5000)`.
+- **Caching & Fallbacks**: Review summaries and product embeddings are cached in MongoDB with hash-based invalidation; every feature has a non-AI fallback (keyword search, hidden summary block, manual product form, standard order table).

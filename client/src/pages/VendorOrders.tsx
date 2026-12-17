@@ -19,6 +19,7 @@ import formatCurrency from '../utils/formatCurrency';
 import PageContainer from '../components/layout/PageContainer';
 import EmptyState from '../components/common/EmptyState';
 import StatusBadge from '../components/common/StatusBadge';
+import VendorAnalyticsPanel from '../components/VendorAnalyticsPanel';
 
 const STATUS_FILTERS = [
   'all',
@@ -45,7 +46,7 @@ const VendorOrders: React.FC = () => {
   useEffect(() => {
     const fetchVendorOrders = async () => {
       try {
-        const { data } = await axiosClient.get<Order[]>('/api/orders');
+        const { data } = await axiosClient.get<Order[]>('/api/orders/vendor');
         setOrders(Array.isArray(data) ? data : []);
       } catch (err: unknown) {
         const msg =
@@ -111,6 +112,8 @@ const VendorOrders: React.FC = () => {
           Manage incoming orders and update fulfillment status.
         </Typography>
       </Box>
+
+      <VendorAnalyticsPanel />
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
         {STATUS_FILTERS.map((status) => (

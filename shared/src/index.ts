@@ -8,3 +8,4 @@ export * from './schemas/cart.schema';
 export * from './schemas/order.schema';
 export * from './schemas/payment.schema';
 export * from './schemas/contact.schema';
+export * from './schemas/ai.schema';

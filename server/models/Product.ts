@@ -10,6 +10,11 @@ export interface IProduct extends Document {
   vendor: mongoose.Types.ObjectId;
   shop: mongoose.Types.ObjectId;
   isActive: boolean;
+  embedding?: number[];
+  embeddingTextHash?: string;
+  embeddingModel?: string;
+  embeddingUpdatedAt?: Date;
+  embeddingPendingRetry?: boolean;
 }
 
 const productSchema = new Schema<IProduct>(
@@ -22,7 +27,12 @@ const productSchema = new Schema<IProduct>(
     stock: { type: Number, required: true, min: 0, default: 0 },
     vendor: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     shop: { type: Schema.Types.ObjectId, ref: 'Shop', required: true },
-    isActive: { type: Boolean, default: true }
+    isActive: { type: Boolean, default: true },
+    embedding: { type: [Number], select: false },
+    embeddingTextHash: { type: String },
+    embeddingModel: { type: String },
+    embeddingUpdatedAt: { type: Date },
+    embeddingPendingRetry: { type: Boolean, default: false, index: true }
   },
   { timestamps: true }
 );

@@ -1,0 +1,31 @@
+{
+  "name": "product_embedding_index",
+  "type": "vectorSearch",
+  "definition": {
+    "fields": [
+      {
+        "type": "vector",
+        "path": "embedding",
+        "numDimensions": 768,
+        "similarity": "cosine"
+      },
+      {
+        "type": "filter",
+        "path": "isActive"
+      },
+      {
+        "type": "filter",
+        "path": "category"
+      },
+      {
+        "type": "filter",
+        "path": "vendor"
+      },
+      {
+        "type": "filter",
+        "path": "price"
+      }
+    ]
+  }
+}
+
