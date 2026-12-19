@@ -35,7 +35,19 @@ export function createApp(): express.Express {
 
   app.set('trust proxy', 1);
 
-  // Lightweight health check before auth, rate limiters, compression, and loggers
+  if (process.env.NODE_ENV !== 'test') {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const start = Date.now();
+      res.on('finish', () => {
+        console.log(
+          `${new Date().toISOString()} - ${req.method} ${req.originalUrl} ${res.statusCode} (${Date.now() - start}ms)`
+        );
+      });
+      next();
+    });
+  }
+
+  // Lightweight health check before auth, rate limiters, and compression
   app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()) });
   });
@@ -61,13 +73,6 @@ export function createApp(): express.Express {
   });
 
   app.use(express.urlencoded({ extended: true }));
-
-  if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
-    app.use((req: Request, _res: Response, next: NextFunction) => {
-      console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
-      next();
-    });
-  }
 
   const uploadsDir = path.join(__dirname, 'uploads');
   if (fs.existsSync(uploadsDir)) {
