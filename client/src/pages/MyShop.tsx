@@ -424,14 +424,24 @@ const MyShop: React.FC = () => {
                         borderColor: 'divider'
                       }}
                     >
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1,
+                          minWidth: 0,
+                          flex: 1
+                        }}
+                      >
                         {getSocialIcon(social.platform)}
                         <Link
                           href={social.url}
                           target="_blank"
                           rel="noopener noreferrer"
                           variant="body2"
-                          sx={{ wordBreak: 'break-all' }}
+                          noWrap
+                          title={`${social.platform}: ${social.url}`}
+                          sx={{ minWidth: 0, flex: 1 }}
                         >
                           {social.platform}: {social.url}
                         </Link>
