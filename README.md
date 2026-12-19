@@ -116,7 +116,7 @@ Key `server/.env` variables:
 - `AI_ENABLED=true`, `AI_API_KEY`, `AI_CHAT_MODEL=gemini-2.5-flash`, `AI_EMBEDDING_MODEL=gemini-embedding-001`, `AI_EMBEDDING_DIM=768`, `AI_VECTOR_BACKEND=atlas` (or `memory` without Atlas Vector Search)
 
 ### 3. Atlas Vector Search Index & Seed Data (Optional)
-1. In MongoDB Atlas, create a **Vector Search** index named `product_embedding_index` on the `products` collection using [server/config/atlasVectorIndex.json](file:///e:/Github%20Projects/Vendora/server/config/atlasVectorIndex.json).
+1. In MongoDB Atlas, create a **Vector Search** index named `product_embedding_index` on the `products` collection using [server/config/atlasVectorIndex.json](server/config/atlasVectorIndex.json).
 2. Seed sample data & backfill product embeddings:
    ```bash
    cd server
@@ -164,5 +164,5 @@ npm run dev
   - Start Command: `npm start --workspace=server`
   - Health Check Path: `/health` (`NODE_ENV=production` enables the built-in 5-minute keep-alive ping, optionally paired with UptimeRobot).
 - **Frontend (Vercel):**
-  - Configured via [vercel.json](file:///e:/Github%20Projects/Vendora/vercel.json) (`outputDirectory: client/build` + SPA rewrites).
+  - Configured via [vercel.json](vercel.json) (`outputDirectory: client/build` + SPA rewrites).
   - Set `REACT_APP_API_URL` to your Render backend URL and redeploy.
