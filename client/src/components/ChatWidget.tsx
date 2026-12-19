@@ -39,6 +39,124 @@ interface ChatMessage {
 const STORAGE_KEY = 'vendora_ai_chat_history';
 const MAX_CHARS = 500;
 
+const renderInlineMarkdown = (text: string): React.ReactNode[] => {
+  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return tokens.map((token, idx) => {
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return (
+        <Box key={idx} component="strong" sx={{ fontWeight: 700 }}>
+          {token.slice(2, -2)}
+        </Box>
+      );
+    }
+    if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+      return (
+        <Box key={idx} component="em" sx={{ fontStyle: 'italic' }}>
+          {token.slice(1, -1)}
+        </Box>
+      );
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
+      return (
+        <Box
+          key={idx}
+          component="code"
+          sx={{
+            px: 0.5,
+            py: 0.1,
+            borderRadius: 0.75,
+            bgcolor: 'rgba(15,23,42,0.08)',
+            fontSize: '0.82em',
+            fontFamily: 'monospace'
+          }}
+        >
+          {token.slice(1, -1)}
+        </Box>
+      );
+    }
+    return <React.Fragment key={idx}>{token}</React.Fragment>;
+  });
+};
+
+const FormattedAssistantMessage: React.FC<{ content: string }> = ({ content }) => {
+  const lines = content.split('\n');
+  return (
+    <Stack spacing={0.6}>
+      {lines.map((rawLine, idx) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          return <Box key={idx} sx={{ height: 2 }} />;
+        }
+
+        const headingMatch = trimmed.match(/^#{1,3}\s+(.*)$/);
+        if (headingMatch) {
+          return (
+            <Typography key={idx} variant="subtitle2" fontWeight={700} sx={{ pt: 0.25 }}>
+              {renderInlineMarkdown(headingMatch[1])}
+            </Typography>
+          );
+        }
+
+        const bulletMatch = rawLine.match(/^(\s*)[*-]\s+(.*)$/);
+        if (bulletMatch) {
+          const isNested = bulletMatch[1].length >= 2;
+          return (
+            <Box
+              key={idx}
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 0.9,
+                pl: isNested ? 2 : 0.25
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  mt: '7px',
+                  width: isNested ? 4 : 5,
+                  height: isNested ? 4 : 5,
+                  borderRadius: '50%',
+                  bgcolor: isNested ? 'text.secondary' : 'primary.main',
+                  flexShrink: 0
+                }}
+              />
+              <Typography variant="body2" sx={{ lineHeight: 1.55 }}>
+                {renderInlineMarkdown(bulletMatch[2])}
+              </Typography>
+            </Box>
+          );
+        }
+
+        const numMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <Box key={idx} sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, pl: 0.25 }}>
+              <Typography
+                variant="body2"
+                fontWeight={700}
+                color="primary.main"
+                sx={{ lineHeight: 1.55 }}
+              >
+                {numMatch[1]}.
+              </Typography>
+              <Typography variant="body2" sx={{ lineHeight: 1.55 }}>
+                {renderInlineMarkdown(numMatch[2])}
+              </Typography>
+            </Box>
+          );
+        }
+
+        return (
+          <Typography key={idx} variant="body2" sx={{ lineHeight: 1.55 }}>
+            {renderInlineMarkdown(trimmed)}
+          </Typography>
+        );
+      })}
+    </Stack>
+  );
+};
+
 const ChatWidget: React.FC = () => {
   const { status: aiStatus } = useAIStatus();
   const user = useAppSelector((state) => state.auth.user);
@@ -287,15 +405,25 @@ const ChatWidget: React.FC = () => {
                       elevation={0}
                       sx={{
                         p: 1.5,
-                        borderRadius: 2,
-                        bgcolor: msg.role === 'user' ? 'primary.main' : 'action.hover',
+                        borderRadius: 2.5,
+                        bgcolor: msg.role === 'user' ? 'primary.main' : '#F1F5F9',
                         color: msg.role === 'user' ? 'primary.contrastText' : 'text.primary'
                       }}
                     >
-                      <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                        {msg.content ||
-                          (streaming && msg.role === 'assistant' ? 'Thinking...' : '')}
-                      </Typography>
+                      {msg.role === 'user' ? (
+                        <Typography
+                          variant="body2"
+                          sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}
+                        >
+                          {msg.content}
+                        </Typography>
+                      ) : msg.content ? (
+                        <FormattedAssistantMessage content={msg.content} />
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">
+                          {streaming ? 'Thinking...' : ''}
+                        </Typography>
+                      )}
                     </Paper>
 
                     {msg.products && msg.products.length > 0 && (
@@ -304,7 +432,16 @@ const ChatWidget: React.FC = () => {
                           <Card
                             key={p._id}
                             variant="outlined"
-                            sx={{ display: 'flex', borderRadius: 2 }}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              borderRadius: 2,
+                              transition: 'border-color 0.2s ease, background-color 0.2s ease',
+                              '&:hover': {
+                                borderColor: 'primary.main',
+                                bgcolor: 'rgba(79,70,229,0.03)'
+                              }
+                            }}
                           >
                             <CardMedia
                               component="img"
