@@ -1,162 +1,76 @@
-# Vendora — Multi-Vendor E-Commerce Marketplace
+# Vendora — AI-Powered Multi-Vendor Marketplace
 
-A full-stack multi-vendor e-commerce platform built with the **MERN** stack (**MongoDB**, **Express**, **React**, **Node.js**), **Material UI v6**, **Razorpay** (INR checkout), and **Cloudinary** media storage — connecting customers and independent vendors in a responsive, modern storefront.
+A full-stack **TypeScript** multi-vendor e-commerce monorepo (`@vendora/shared`, `client`, `server`) built with **MongoDB Atlas** (including **Atlas Vector Search**), **Express**, **React 18**, **Material UI v6**, **Redux Toolkit**, **TanStack Query**, **Gemini AI**, **Razorpay** (INR checkout), and **Cloudinary**.
 
 ---
 
-## Architecture
+## Monorepo Architecture
 
 ```text
 Vendora/
-├── client/                     # React 18 + Material UI v6 frontend
-│   ├── public/                 # Static assets & HTML shell
+├── .github/                    # PR template & GitHub Actions CI workflow
+├── shared/                     # @vendora/shared: Zod schemas & shared TypeScript types
 │   └── src/
-│       ├── api/                # Centralized Axios client & auth interceptors
-│       ├── app/                # Lazy-loaded route definitions (AppRoutes.js)
-│       ├── components/         # Navbar, Footer, Cart drawer, Cards, Common UI
-│       ├── context/            # AuthContext, CartContext, SearchContext
-│       ├── hooks/              # Responsive breakpoint hooks
+│       ├── schemas/            # Auth, Cart, Contact, Order, Payment, Product, Shop, User, AI
+│       └── types/              # Shared API & entity interfaces
+├── client/                     # React 18 + TypeScript + MUI v6 storefront & vendor portal
+│   ├── public/                 # Branded SVG/ICO/PNG favicons & manifest
+│   └── src/
+│       ├── api/                # Axios client & JWT interceptors
+│       ├── app/                # Route definitions (AppRoutes.tsx)
+│       ├── components/         # Navbar, Cart, BannerSlider, SmoothImage, PageHeader, ChatWidget
+│       ├── hooks/              # useAIStatus, useResponsive
+│       ├── lib/                # TanStack Query client configuration
 │       ├── pages/              # Storefront, Auth, Checkout, Orders, Vendor Dashboard
-│       ├── theme/              # Modular MUI palette, typography & component overrides
-│       └── utils/              # INR currency formatter & media URL resolver
-└── server/                     # Node.js + Express + Mongoose REST API
-    ├── config/                 # MongoDB connection & Multer memory-storage config
-    ├── controllers/            # Route controller handlers
-    ├── middleware/             # JWT auth, admin guard, asyncHandler, errorHandler
-    ├── models/                 # User, Shop, Product, Cart, Order, Category, Banner, ShopRating
-    ├── routes/                 # Modular Express routers (/api/*)
-    ├── scripts/                # Database seed & reset utilities
-    ├── services/               # Cloudinary upload/delete & Razorpay verification
-    └── server.js               # Express application entry point
+│       ├── store/              # Redux Toolkit store & slices (auth, cart, search)
+│       ├── theme/              # MUI v6 palette, typography & component overrides
+│       └── utils/              # INR currency formatter, media URLs, Zod form validation
+├── server/                     # Node.js + Express + TypeScript + Mongoose REST API
+│   ├── __tests__/              # Jest + Supertest + mongodb-memory-server test suite
+│   ├── config/                 # MongoDB, Multer, AI config & Atlas Vector Index definition
+│   ├── controllers/            # Route controller handlers
+│   ├── middleware/             # JWT auth, role guard, Zod validation, AI rate limiters
+│   ├── models/                 # Mongoose schemas (User, Shop, Product, Order, AI cache/usage)
+│   ├── routes/                 # Modular Express routers (/api/* & /health)
+│   ├── scripts/                # Cloudinary seed, DB reset & embedding backfill scripts
+│   ├── services/               # Cloudinary, Razorpay, vendor analytics & Gemini AI services
+│   ├── app.ts                  # Express app factory & request logging
+│   └── server.ts               # Server entry point & production /health keep-alive
+├── justfile                    # Unified dev, build, lint, typecheck & format commands
+├── vercel.json                 # Vercel build & SPA rewrite configuration
+└── package.json                # npm workspaces root configuration
 ```
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React 18, React Router v7, Material UI (`@mui/material` v6, `@mui/icons-material`), Axios
-- **Backend:** Node.js, Express 4, Mongoose 8, `jsonwebtoken`, `bcryptjs`, Multer (in-memory uploads), Nodemailer, Compression, CORS
-- **Database:** MongoDB Atlas
-- **Payments:** Razorpay (`razorpay`) with server-side HMAC-SHA256 signature verification
-- **Media CDN:** Cloudinary (`Vendora/Banners`, `Vendora/Categories`, `Vendora/Shops`, `Vendora/Products`)
+- **Shared:** TypeScript, Zod (`3.24.2`)
+- **Frontend:** React 18, TypeScript, React Router v7, Material UI (`@mui/material` v6), Redux Toolkit, TanStack Query (`@tanstack/react-query`), Embla Carousel, Framer Motion, Recharts, Axios
+- **Backend:** Node.js, Express 4, TypeScript (`tsx`), Mongoose 8, `jsonwebtoken`, `bcryptjs`, Multer, Nodemailer, Compression, CORS
+- **AI & Search:** Google Gemini (`@google/genai`, `gemini-2.5-flash` + `gemini-embedding-001` @ 768 dims), MongoDB Atlas Vector Search (`$vectorSearch` with in-memory fallback)
+- **Payments & Media:** Razorpay (INR checkout + HMAC-SHA256 verification), Cloudinary CDN
+- **Tooling & CI:** npm workspaces, `just`, ESLint, Prettier, Jest, GitHub Actions
 
 ---
 
 ## Features
 
 ### Customer Storefront
-- **Home & Discovery:** Hero banner slider, category showcase, new arrivals, and featured products.
-- **Catalog, Search & Quick View:** Category filtering, multi-entity search (products, shops, categories), product quick-view modal, and full product detail pages with reviews.
-- **Persistent Cart & Checkout:** Slide-out shopping cart drawer, shipping address checkout, **Razorpay** online payments (UPI, Cards, NetBanking, Wallets), and **Cash on Delivery (COD)**.
-- **Order History & Profile:** Real-time order tracking (`/orders`) with payment and fulfillment status badges, plus user profile management.
+- **Smooth Discovery UX:** Embla-powered hero carousel, layout-matched loading skeletons, `SmoothImage` fade-in placeholders, cached navigation via TanStack Query, and instant Quick View modals.
+- **Catalog, Search & Filtering:** Category filtering, multi-entity search across products, shops, and categories, plus **AI Semantic Search** (with natural-language price & category extraction).
+- **AI Shopping Assistant (`ChatWidget`):** Authenticated RAG assistant streaming grounded product recommendations over Server-Sent Events (SSE) with clickable product cards.
+- **Product & Shop Details:** Customer ratings, written reviews, and **AI Review Summaries** (pros, cons, sentiment) cached in MongoDB.
+- **Cart & Checkout:** Slide-out cart drawer, Razorpay online payments (UPI, Cards, NetBanking, Wallets), Cash on Delivery (COD), and order tracking (`/orders`).
 
 ### Vendor Portal
-- **Shop Management:** Create, customize, and manage a vendor storefront (`/create-shop`, `/my-shop`, `/edit-shop/:shopId`) with shop logo uploads to Cloudinary and social links.
-- **Product Inventory:** Add, edit, toggle active/inactive status, and delete products (`/my-products`, `/add-product`) with automatic Cloudinary image management.
-- **Order Fulfillment:** View incoming orders (`/vendor/orders`), filter by status, and update fulfillment stages (`pending`, `processing`, `shipped`, `delivered`, `cancelled`).
+- **Shop Dashboard (`/my-shop`):** Create, edit, and manage storefronts with Cloudinary logo uploads, social links, and customer reviews.
+- **Inventory & AI Copy (`/my-products`, `/add-product`):** Add, edit, toggle active/inactive status, delete products, and generate editable product drafts with **AI Product Description Generator** from keywords and an optional image.
+- **Orders & AI Analytics (`/vendor/orders`):** Filter and update fulfillment status (`pending`, `processing`, `shipped`, `delivered`, `cancelled`) and ask natural-language analytics questions rendered as tables and Recharts visualizations.
 
 ---
 
-## REST API Overview (`/api`)
-
-| Group | Endpoints |
-| :--- | :--- |
-| **Home** | `GET /api/home` |
-| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` |
-| **Users** | `GET /api/users/profile`, `PUT /api/users/profile` |
-| **Categories** | `GET /api/categories`, `GET /api/categories/:id` |
-| **Products** | `GET /api/products`, `GET /api/products/latest/products`, `GET /api/products/:id`, `GET /api/products/vendor/products`, `POST /api/products`, `PUT /api/products/:id`, `DELETE /api/products/:id` |
-| **Shops** | `GET /api/shops`, `GET /api/shops/my-shop`, `GET /api/shops/:id`, `POST /api/shops`, `PUT /api/shops/:id`, `DELETE /api/shops/:id`, `POST /api/shops/:id/ratings` |
-| **Search** | `GET /api/search` |
-| **Cart** | `GET /api/cart`, `POST /api/cart/add`, `PUT /api/cart/update/:productId`, `DELETE /api/cart/remove/:productId`, `DELETE /api/cart/empty` |
-| **Orders** | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/:id`, `PUT /api/orders/:id/status`, `PUT /api/orders/:id/cancel` |
-| **Payment** | `POST /api/payment/create-order`, `POST /api/payment/verify`, `POST /api/payment/webhook`, `GET /api/payment/payment-methods` |
-| **Contact** | `POST /api/contact` |
-
----
-
-## Local Development Setup
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/JyotDhamelia/Vendora.git
-cd Vendora
-```
-
-### 2. Configure & Start Backend (`server/`)
-```bash
-cd server
-npm install
-cp .env.example .env
-```
-
-Fill in `server/.env` with your credentials:
-- `MONGODB_URI` — MongoDB Atlas connection string
-- `JWT_SECRET` — Random secret key for signing JWT tokens
-- `EMAIL_SERVICE`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_RECIPIENT` — SMTP / Gmail App Password for password reset & contact emails
-- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` — Razorpay API keys (`RAZORPAY_WEBHOOK_SECRET` optional for local dev)
-- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — Cloudinary credentials
-
-Start the backend server (runs on `http://localhost:5000`):
-```bash
-npm run dev
-```
-
-### 3. Seed Sample Data (Optional)
-Populate MongoDB with sample banners, categories, shops, vendors, a customer account, and INR-priced products (uploads media into `Vendora/` subfolders on Cloudinary):
-```bash
-node scripts/seedCloudinaryData.js
-```
-
-To clear all collections:
-```bash
-node scripts/clearDatabase.js
-```
-
-**Seeded Demo Credentials:**
-- **Customer:** `customer@vendora.in` / `Customer@123`
-- **Vendors:** `vendor1@vendora.in`, `vendor2@vendora.in`, `vendor3@vendora.in` / `Vendor@123`
-
-### 4. Configure & Start Frontend (`client/`)
-```bash
-cd ../client
-npm install
-cp .env.example .env
-npm start
-```
-Runs at `http://localhost:3000`.
-
----
-
-## Available Scripts
-
-| Scope | Command | Description |
-| :--- | :--- | :--- |
-| `server/` | `npm run dev` | Start Express server with `nodemon` |
-| `server/` | `npm start` | Start Express server with `node` |
-| `server/` | `npm test` | Run Jest test suite |
-| `client/` | `npm start` | Start React development server |
-| `client/` | `npm run build` | Build optimized production bundle |
-| `client/` | `npm test` | Run React test runner |
-
-
----
-
-## AI Features Integration
-
-Vendora integrates four optional, failure-tolerant AI features powered by a provider-abstracted backend layer (`server/services/ai/`):
-
-1. **F1 — Semantic Product Search & RAG Shopping Assistant**
-   - `GET /api/ai/search` embeds natural-language queries (extracting price constraints like `"under 2000"`) and ranks active products via vector search, falling back to keyword search if AI is unavailable.
-   - `POST /api/ai/chat` (authenticated) retrieves top matching products and streams grounded recommendations via Server-Sent Events (`ChatWidget.tsx`) with clickable product cards.
-2. **F2 — AI Review Summaries**
-   - `GET /api/products/:id/review-summary` summarizes up to 50 recent product reviews into `summary`, `pros[]`, `cons[]`, and `sentiment`, cached in MongoDB (`ReviewSummary`) with background invalidation.
-3. **F3 — AI Product Description Generator (Vendors)**
-   - `POST /api/ai/product-draft` generates structured product copy (`title`, `shortDescription`, `description`, `features[]`, `tags[]`, `suggestedCategory`) from keywords and an optional image, populating form fields as an editable draft.
-4. **F4 — Natural-Language Vendor Analytics (Vendors)**
-   - `POST /api/ai/vendor-analytics` converts a vendor's question into a whitelisted JSON intent, builds a server-side MongoDB aggregation strictly scoped to `req.user.userId`, and renders a table + Recharts chart in `VendorOrders.tsx`.
-
-### Architecture
+## AI Architecture
 
 ```mermaid
 flowchart LR
@@ -170,52 +84,85 @@ flowchart LR
   Prod --> Cache["MongoDB ReviewSummary Cache"]
 ```
 
-### AI Environment Variables
+- **Provider Abstraction:** Isolates `@google/genai` inside `server/services/ai/geminiProvider.ts` with timeouts, Zod validation, and graceful `AIUnavailableError` fallbacks.
+- **Safe Vendor Analytics:** The LLM emits a strict Zod-validated `AnalyticsIntent`; the server injects `vendorId` from the verified JWT into pre-built MongoDB aggregations (`maxTimeMS(5000)`).
+- **Feature Toggles:** Controlled server-side via `AI_ENABLED` and per-feature flags (`AI_SEARCH_ENABLED`, `AI_REVIEW_SUMMARY_ENABLED`, `AI_DESCRIPTION_ENABLED`, `AI_ANALYTICS_ENABLED`).
 
-Configure these in `server/.env` (see `server/.env.example` for defaults):
+---
 
-- `AI_ENABLED=true` (master switch; when `false`, AI UI hides and endpoints return `503`)
-- `AI_PROVIDER=gemini`
-- `AI_API_KEY=<your_gemini_api_key>`
-- `AI_CHAT_MODEL=gemini-2.5-flash`
-- `AI_EMBEDDING_MODEL=text-embedding-004`
-- `AI_EMBEDDING_DIM=768`
-- `AI_VECTOR_BACKEND=memory` (`atlas` in production, `memory` for local development)
-- Feature toggles: `AI_SEARCH_ENABLED`, `AI_REVIEW_SUMMARY_ENABLED`, `AI_DESCRIPTION_ENABLED`, `AI_ANALYTICS_ENABLED`
+## Local Development Setup
 
-### Atlas Vector Index & Embedding Backfill
-
-1. In MongoDB Atlas, create a Vector Search index named `product_embedding_index` on the `products` collection using `server/config/atlasVectorIndex.json`.
-2. Run the resumable backfill script from `server/`:
-   ```bash
-   npx tsx scripts/backfillEmbeddings.ts
-   ```
-   *(If you change `AI_EMBEDDING_MODEL` or `AI_EMBEDDING_DIM`, update the Atlas index dimension and re-run the backfill.)*
-
-### Demo Seed & Running Tests
-
+### 1. Clone & Install Dependencies
 ```bash
-# Seed demo vendor, products, reviews, and orders
-npx tsx server/scripts/seedAiDemo.ts
-
-# Run backend Jest suite (uses mocked AI provider + mongodb-memory-server)
-npm test --workspace=server
-
-# Typecheck & lint
-npm run typecheck
-npm run lint
+git clone https://github.com/JyotDhamelia/Vendora.git
+cd Vendora
+npm install --legacy-peer-deps
+npm run build:shared
 ```
 
-- **Demo Vendor**: `vendor.demo@vendora.local` / `DemoVendor@123`
-- **Demo Customer**: `aarav.demo@vendora.local` / `DemoUser@123`
+### 2. Configure Environment Variables
+Copy the example env files and fill in your credentials:
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
 
-### Render Free-Tier Keep-Alive
+Key `server/.env` variables:
+- `MONGODB_URI` — MongoDB Atlas URI (use a dev database like `/vendora-dev` locally)
+- `JWT_SECRET` — Secret for signing JWTs
+- `EMAIL_SERVICE`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_RECIPIENT` — SMTP / Gmail App Password
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` — Razorpay API keys
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — Cloudinary credentials
+- `AI_ENABLED=true`, `AI_API_KEY`, `AI_CHAT_MODEL=gemini-2.5-flash`, `AI_EMBEDDING_MODEL=gemini-embedding-001`, `AI_EMBEDDING_DIM=768`, `AI_VECTOR_BACKEND=atlas` (or `memory` without Atlas Vector Search)
 
-- `GET /health` returns `200 { status: "ok", uptime }` with zero DB or AI calls.
-- Configure an external pinger (e.g., UptimeRobot every 5 minutes) against `https://<your-service>.onrender.com/health` to prevent free-tier spin-down. Never ping `/api/ai/*` endpoints.
+### 3. Atlas Vector Search Index & Seed Data (Optional)
+1. In MongoDB Atlas, create a **Vector Search** index named `product_embedding_index` on the `products` collection using [server/config/atlasVectorIndex.json](file:///e:/Github%20Projects/Vendora/server/config/atlasVectorIndex.json).
+2. Seed sample data & backfill product embeddings:
+   ```bash
+   cd server
+   npx tsx scripts/seedCloudinaryData.ts
+   npx tsx scripts/backfillEmbeddings.ts
+   ```
 
-### Design Decisions
+**Seeded Demo Credentials:**
+- **Customer:** `customer@vendora.in` / `Customer@123`
+- **Vendors:** `vendor1@vendora.in`, `vendor2@vendora.in`, `vendor3@vendora.in` / `Vendor@123`
 
-- **Provider Abstraction (`AIProvider`)**: Isolates `@google/genai` inside `server/services/ai/geminiProvider.ts` with centralized timeouts, retries, Zod validation, and `AIUnavailableError` so routes degrade gracefully and switching providers touches only one folder.
-- **Intent-Based Vendor Analytics**: The LLM never writes raw MongoDB queries; it emits a strict Zod-validated `AnalyticsIntent`, and the server injects `vendorId` from the verified JWT into pre-built aggregation templates with `maxTimeMS(5000)`.
-- **Caching & Fallbacks**: Review summaries and product embeddings are cached in MongoDB with hash-based invalidation; every feature has a non-AI fallback (keyword search, hidden summary block, manual product form, standard order table).
+### 4. Start Frontend & Backend
+Using `just` (recommended):
+```bash
+just dev
+```
+Or with npm:
+```bash
+npm run dev
+```
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:5000` (`GET /health`)
+
+---
+
+## Available Commands
+
+| Command (`just` / `npm`) | Description |
+| :--- | :--- |
+| `just dev` / `npm run dev` | Run `server` and `client` concurrently |
+| `just build` / `npm run build` | Build `shared`, `server`, and `client` |
+| `just typecheck` / `npm run typecheck` | Typecheck all three workspaces |
+| `just lint` / `npm run lint` | Run ESLint on `client` |
+| `just format` / `npm run format` | Format `shared`, `server`, and `client` with Prettier |
+| `just format-check` / `npm run format-check` | Verify Prettier formatting (enforced in CI) |
+| `npm test --workspace=server` | Run backend Jest test suite |
+
+---
+
+## Deployment (Free Tier)
+
+- **Database:** MongoDB Atlas M0 with `product_embedding_index` on `products`.
+- **Backend (Render Web Service):**
+  - Build Command: `npm install --legacy-peer-deps --include=dev && npm run build:shared && npm run build:server`
+  - Start Command: `npm start --workspace=server`
+  - Health Check Path: `/health` (`NODE_ENV=production` enables the built-in 5-minute keep-alive ping, optionally paired with UptimeRobot).
+- **Frontend (Vercel):**
+  - Configured via [vercel.json](file:///e:/Github%20Projects/Vendora/vercel.json) (`outputDirectory: client/build` + SPA rewrites).
+  - Set `REACT_APP_API_URL` to your Render backend URL and redeploy.
