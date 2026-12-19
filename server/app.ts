@@ -37,6 +37,11 @@ export function createApp(): express.Express {
 
   if (process.env.NODE_ENV !== 'test') {
     app.use((req: Request, res: Response, next: NextFunction) => {
+      const ua = req.get('user-agent') || '';
+      if (req.path === '/health' && ua.startsWith('Render/')) {
+        next();
+        return;
+      }
       const start = Date.now();
       res.on('finish', () => {
         console.log(
