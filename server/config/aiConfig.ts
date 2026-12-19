@@ -50,7 +50,7 @@ export function getAIConfig(): AIConfig {
     enabled: process.env.AI_ENABLED !== 'false',
     provider: (process.env.AI_PROVIDER || 'gemini').toLowerCase(),
     apiKey: process.env.AI_API_KEY || '',
-    chatModel: process.env.AI_CHAT_MODEL || 'gemini-2.5-flash',
+    chatModel: process.env.AI_CHAT_MODEL || 'gemini-3.5-flash-lite',
     embeddingModel: process.env.AI_EMBEDDING_MODEL || 'gemini-embedding-001',
     embeddingDim: parseIntEnv('AI_EMBEDDING_DIM', 768),
     vectorBackend: envBackend === 'atlas' || envBackend === 'memory' ? envBackend : defaultBackend,
