@@ -146,7 +146,11 @@ router.post(
   validate(AIChatRequestSchema),
   async (req: AuthRequest, res: Response): Promise<void> => {
     const abortController = new AbortController();
-    req.on('close', () => abortController.abort());
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        abortController.abort();
+      }
+    });
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');

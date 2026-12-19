@@ -276,7 +276,7 @@ export async function* streamShoppingAssistant(
       contextBlock
     ].join('\n');
 
-    const recentHistory = input.history.slice(-10).map((turn) => ({
+    const recentHistory = (input.history || []).slice(-10).map((turn) => ({
       role: turn.role,
       content: turn.content
     }));
