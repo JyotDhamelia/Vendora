@@ -25,8 +25,36 @@ connectDB().then(() => {
   void retryPendingEmbeddings(10).catch(() => undefined);
 });
 
+const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
+
+function startKeepAlive(): void {
+  const baseUrl = (process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(
+    /\/+$/,
+    ''
+  );
+  if (process.env.NODE_ENV !== 'production' || !baseUrl) {
+    return;
+  }
+
+  const healthUrl = `${baseUrl}/health`;
+  const timer = setInterval(async () => {
+    try {
+      const res = await fetch(healthUrl, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) {
+        console.warn(`Keep-alive ping returned ${res.status} for ${healthUrl}`);
+      }
+    } catch (err) {
+      console.warn('Keep-alive ping failed:', err instanceof Error ? err.message : err);
+    }
+  }, KEEP_ALIVE_INTERVAL_MS);
+
+  timer.unref();
+  console.log(`Keep-alive ping scheduled every 5 minutes -> ${healthUrl}`);
+}
+
 const app = createApp();
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  startKeepAlive();
 });
