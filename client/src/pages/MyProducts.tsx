@@ -5,11 +5,9 @@ import {
   Grid,
   Box,
   Card,
-  CardMedia,
   CardContent,
   Button,
   Chip,
-  CircularProgress,
   Alert,
   Snackbar,
   Paper,
@@ -35,7 +33,6 @@ import {
   Visibility as VisibilityIcon,
   ToggleOn as ActiveIcon,
   ToggleOff as InactiveIcon,
-  ArrowBack as ArrowBackIcon,
   AutoAwesome as AutoAwesomeIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -46,6 +43,9 @@ import formatCurrency from '../utils/formatCurrency';
 import { getMediaUrl } from '../utils/mediaUrl';
 import { useAIStatus } from '../hooks/useAIStatus';
 import AIDescriptionDialog from '../components/AIDescriptionDialog';
+import SmoothImage from '../components/common/SmoothImage';
+import PageHeader from '../components/layout/PageHeader';
+import { ProductGridSkeleton } from '../components/common/PageSkeletons';
 
 const PRODUCT_CATEGORIES = [
   'Electronics',
@@ -183,53 +183,49 @@ const MyProducts: React.FC = () => {
 
   if (loading || authLoading) {
     return (
-      <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
-        <CircularProgress />
-      </Container>
+      <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+        <PageHeader
+          title="My Products"
+          subtitle="Manage your catalog, pricing, and product availability"
+          breadcrumbs={[
+            { label: 'Home', to: '/' },
+            { label: 'My Shop', to: '/my-shop' },
+            { label: 'My Products' }
+          ]}
+          maxWidth="xl"
+        />
+        <Container maxWidth="xl" sx={{ py: 3, px: { xs: 2, sm: 3, md: 4 } }}>
+          <ProductGridSkeleton count={8} />
+        </Container>
+      </Box>
     );
   }
 
   return (
-    <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
-      <Box sx={{ py: 2, backgroundColor: 'white', borderBottom: '1px solid #eaeaea' }}>
-        <Container maxWidth="lg">
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 1.5
-            }}
+    <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+      <PageHeader
+        title="My Products"
+        subtitle="Manage your catalog, pricing, and product availability"
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'My Shop', to: '/my-shop' },
+          { label: 'My Products' }
+        ]}
+        maxWidth="xl"
+        action={
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/add-product')}
+            size="small"
+            sx={{ whiteSpace: 'nowrap' }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Button
-                onClick={() => navigate('/my-shop')}
-                startIcon={<ArrowBackIcon />}
-                color="inherit"
-                size="small"
-              >
-                Back
-              </Button>
-              <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
-                My Products
-              </Typography>
-            </Box>
+            Add Product
+          </Button>
+        }
+      />
 
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => navigate('/add-product')}
-              size="small"
-              sx={{ borderRadius: 1, whiteSpace: 'nowrap' }}
-            >
-              Add Product
-            </Button>
-          </Box>
-        </Container>
-      </Box>
-
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="xl" sx={{ py: 3, px: { xs: 2, sm: 3, md: 4 } }}>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
@@ -259,17 +255,16 @@ const MyProducts: React.FC = () => {
               <Grid item xs={12} sm={6} md={4} lg={3} key={product._id}>
                 <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                   <Box sx={{ position: 'relative' }}>
-                    <CardMedia
-                      component="img"
-                      height={160}
-                      image={getMediaUrl(
+                    <SmoothImage
+                      src={getMediaUrl(
                         product.image,
                         'https://via.placeholder.com/300x200?text=No+Image'
                       )}
                       alt={product.name}
-                      sx={{ objectFit: 'cover' }}
+                      aspectRatio="4 / 3"
+                      hoverZoom
                     />
-                    <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
+                    <Box sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
                       <Chip
                         label={product.isActive ? 'Active' : 'Inactive'}
                         color={product.isActive ? 'success' : 'default'}
@@ -331,7 +326,9 @@ const MyProducts: React.FC = () => {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <DialogTitle
+          sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
           Edit Product
           {aiStatus.description && (
             <Button

@@ -163,8 +163,14 @@ describe('F4: Natural-Language Vendor Analytics & Isolation', () => {
     const custToken = jwt.sign({ userId: String(customer._id) }, process.env.JWT_SECRET!);
     const adminToken = jwt.sign({ userId: String(adminUser._id) }, process.env.JWT_SECRET!);
 
-    expect((await request(app).get('/api/orders/vendor').set('Authorization', `Bearer ${custToken}`)).status).toBe(403);
-    expect((await request(app).get('/api/orders/vendor').set('Authorization', `Bearer ${adminToken}`)).status).toBe(403);
+    expect(
+      (await request(app).get('/api/orders/vendor').set('Authorization', `Bearer ${custToken}`))
+        .status
+    ).toBe(403);
+    expect(
+      (await request(app).get('/api/orders/vendor').set('Authorization', `Bearer ${adminToken}`))
+        .status
+    ).toBe(403);
     expect(
       (
         await request(app)
@@ -241,4 +247,3 @@ describe('F4: Natural-Language Vendor Analytics & Isolation', () => {
     expect(res.body.result.rows).toEqual([]);
   });
 });
-

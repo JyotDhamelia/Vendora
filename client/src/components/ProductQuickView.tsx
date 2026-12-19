@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { Product } from '@vendora/shared';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { addToCart } from '../store/slices/cartSlice';
+import SmoothImage from './common/SmoothImage';
 import formatCurrency from '../utils/formatCurrency';
 import { getMediaUrl } from '../utils/mediaUrl';
 import useResponsive from '../hooks/useResponsive';
@@ -91,16 +92,11 @@ const ProductQuickView: React.FC<ProductQuickViewProps> = ({ open, onClose, prod
       <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
         <Grid container>
           <Grid item xs={12} md={6} sx={{ position: 'relative', bgcolor: '#F8FAFC' }}>
-            <Box
-              component="img"
+            <SmoothImage
               src={getMediaUrl(product.image)}
               alt={product.name}
-              sx={{
-                width: '100%',
-                height: { xs: 260, sm: 320, md: 440 },
-                objectFit: 'cover',
-                display: 'block'
-              }}
+              height={{ xs: 260, sm: 320, md: 440 }}
+              loading="eager"
             />
             <Chip
               label={product.category}

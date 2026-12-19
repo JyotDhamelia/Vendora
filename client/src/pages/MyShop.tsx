@@ -6,6 +6,7 @@ import {
   Paper,
   Button,
   Grid,
+  Divider,
   CircularProgress,
   Alert,
   Rating,
@@ -19,7 +20,6 @@ import {
   Snackbar,
   Menu,
   MenuItem,
-  Card,
   InputAdornment,
   Avatar,
   Stack,
@@ -43,14 +43,16 @@ import {
   LinkedIn as LinkedInIcon,
   Add as AddIcon,
   Storefront as StorefrontIcon,
-  Dashboard as DashboardIcon,
   Link as LinkIcon,
-  RateReview as RateReviewIcon
+  RateReview as RateReviewIcon,
+  ReceiptLong as ReceiptLongIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { Shop, SocialMediaLink } from '@vendora/shared';
 import axiosClient from '../api/axiosClient';
 import { useAppSelector } from '../store/hooks';
+import PageHeader from '../components/layout/PageHeader';
+import { ShopDetailSkeleton } from '../components/common/PageSkeletons';
 import { getMediaUrl } from '../utils/mediaUrl';
 
 interface ShopReview {
@@ -206,11 +208,7 @@ const MyShop: React.FC = () => {
   };
 
   if (loading || authLoading) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
-        <CircularProgress />
-      </Container>
-    );
+    return <ShopDetailSkeleton />;
   }
 
   if (error || !shop) {
@@ -240,27 +238,17 @@ const MyShop: React.FC = () => {
   }
 
   return (
-    <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh', py: 3 }}>
-      <Container maxWidth="lg">
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 2,
-            mb: 3
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <DashboardIcon color="primary" />
-            <Typography variant="h5" fontWeight={700}>
-              Vendor Dashboard
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1.5} flexWrap="wrap">
+    <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+      <PageHeader
+        title="Vendor Dashboard"
+        subtitle="Manage your storefront profile, products, and customer reviews"
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'My Shop' }]}
+        maxWidth="lg"
+        action={
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             <Button
               variant="outlined"
+              size="small"
               startIcon={<EditIcon />}
               onClick={() => navigate(`/edit-shop/${shop._id}`)}
             >
@@ -268,226 +256,261 @@ const MyShop: React.FC = () => {
             </Button>
             <Button
               variant="outlined"
+              size="small"
               startIcon={<StorefrontIcon />}
               onClick={() => navigate('/my-products')}
             >
               My Products
             </Button>
             <Button
+              variant="outlined"
+              size="small"
+              startIcon={<ReceiptLongIcon />}
+              onClick={() => navigate('/vendor/orders')}
+            >
+              Orders
+            </Button>
+            <Button
               variant="contained"
+              size="small"
               startIcon={<AddIcon />}
               onClick={() => navigate('/add-product')}
             >
               Add Product
             </Button>
           </Stack>
-        </Box>
+        }
+      />
+
+      <Container maxWidth="lg" sx={{ py: { xs: 3, md: 4 }, px: { xs: 2, sm: 3, md: 4 } }}>
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2.5, sm: 3.5 },
+            borderRadius: 3,
+            border: '1px solid',
+            borderColor: 'divider',
+            mb: 3
+          }}
+        >
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, alignItems: 'center' }}>
+            <Avatar
+              sx={{ width: 84, height: 84, border: '1px solid', borderColor: 'divider' }}
+              alt={shop.shopName}
+              src={getMediaUrl(shop.profilePicture, '/shop-placeholder.jpg')}
+            />
+            <Box sx={{ flex: 1, minWidth: 220 }}>
+              <Typography variant="h5" component="h2" fontWeight={700}>
+                {shop.shopName}
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.75 }}>
+                <Rating value={shop.rating || 0} precision={0.5} readOnly size="small" />
+                <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+                  ({shop.totalReviews || 0} ratings)
+                </Typography>
+              </Box>
+            </Box>
+          </Box>
+
+          <Divider sx={{ my: 3 }} />
+
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle1" fontWeight={700} gutterBottom>
+                About Shop
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+                {shop.description}
+              </Typography>
+            </Grid>
+
+            <Grid item xs={12} md={6}>
+              <Typography variant="subtitle1" fontWeight={700} gutterBottom>
+                Contact Details
+              </Typography>
+              <List dense disablePadding>
+                <ListItem disableGutters>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    <PhoneIcon fontSize="small" color="primary" />
+                  </ListItemIcon>
+                  <ListItemText primary={shop.phoneNumber} />
+                </ListItem>
+                <ListItem disableGutters>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    <EmailIcon fontSize="small" color="primary" />
+                  </ListItemIcon>
+                  <ListItemText primary={shop.email} />
+                </ListItem>
+                <ListItem disableGutters>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    <LocationIcon fontSize="small" color="primary" />
+                  </ListItemIcon>
+                  <ListItemText primary={shop.businessAddress} />
+                </ListItem>
+              </List>
+            </Grid>
+          </Grid>
+        </Paper>
 
         <Grid container spacing={3}>
-          <Grid item xs={12} md={4}>
+          <Grid item xs={12} md={5}>
             <Paper
               elevation={0}
               sx={{
+                p: 3,
                 borderRadius: 3,
-                overflow: 'hidden',
                 border: '1px solid',
-                borderColor: 'divider'
+                borderColor: 'divider',
+                height: '100%'
               }}
             >
               <Box
                 sx={{
-                  bgcolor: 'primary.main',
-                  p: 3,
                   display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center'
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  mb: 2
                 }}
               >
-                <Avatar
-                  sx={{ width: 88, height: 88, mb: 1.5, border: '3px solid white' }}
-                  alt={shop.shopName}
-                  src={getMediaUrl(shop.profilePicture, '/shop-placeholder.jpg')}
-                />
-                <Typography
-                  variant="h6"
-                  sx={{ color: 'white', fontWeight: 700, textAlign: 'center' }}
-                >
-                  {shop.shopName}
+                <Typography variant="h6" fontWeight={700}>
+                  Social Media Links
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                  <Rating value={shop.rating || 0} precision={0.5} readOnly size="small" />
-                  <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.9)', ml: 1 }}>
-                    ({shop.totalReviews || 0} reviews)
-                  </Typography>
-                </Box>
+                <Button
+                  size="small"
+                  startIcon={<AddIcon />}
+                  onClick={(e) => setSocialMenuAnchor(e.currentTarget)}
+                >
+                  Add Social
+                </Button>
               </Box>
 
-              <List dense sx={{ p: 1.5 }}>
-                <ListItem>
-                  <ListItemIcon>
-                    <PhoneIcon fontSize="small" color="primary" />
-                  </ListItemIcon>
-                  <ListItemText primary="Phone" secondary={shop.phoneNumber} />
-                </ListItem>
-                <ListItem>
-                  <ListItemIcon>
-                    <EmailIcon fontSize="small" color="primary" />
-                  </ListItemIcon>
-                  <ListItemText primary="Email" secondary={shop.email} />
-                </ListItem>
-                <ListItem>
-                  <ListItemIcon>
-                    <LocationIcon fontSize="small" color="primary" />
-                  </ListItemIcon>
-                  <ListItemText primary="Address" secondary={shop.businessAddress} />
-                </ListItem>
-              </List>
+              <Menu
+                anchorEl={socialMenuAnchor}
+                open={Boolean(socialMenuAnchor)}
+                onClose={() => setSocialMenuAnchor(null)}
+              >
+                {['facebook', 'twitter', 'instagram', 'linkedin'].map((platform) => (
+                  <MenuItem
+                    key={platform}
+                    onClick={() => {
+                      setSocialMenuAnchor(null);
+                      setSocialDialog({ open: true, type: 'add', platform, url: '', index: -1 });
+                    }}
+                  >
+                    <ListItemIcon>{getSocialIcon(platform)}</ListItemIcon>
+                    {platform.charAt(0).toUpperCase() + platform.slice(1)}
+                  </MenuItem>
+                ))}
+              </Menu>
+
+              {!shop.socialMediaLinks || shop.socialMediaLinks.length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  No social media links added yet.
+                </Typography>
+              ) : (
+                <Stack spacing={1.25}>
+                  {shop.socialMediaLinks.map((social, idx) => (
+                    <Box
+                      key={idx}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                        p: 1.25,
+                        borderRadius: 2,
+                        bgcolor: '#F8FAFC',
+                        border: '1px solid',
+                        borderColor: 'divider'
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                        {getSocialIcon(social.platform)}
+                        <Link
+                          href={social.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          variant="body2"
+                          sx={{ wordBreak: 'break-all' }}
+                        >
+                          {social.platform}: {social.url}
+                        </Link>
+                      </Box>
+                      <Box sx={{ flexShrink: 0 }}>
+                        <Tooltip title="Edit">
+                          <IconButton
+                            size="small"
+                            onClick={() =>
+                              setSocialDialog({
+                                open: true,
+                                type: 'edit',
+                                platform: social.platform,
+                                url: social.url,
+                                index: idx
+                              })
+                            }
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete">
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => handleDeleteSocial(idx)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </Box>
+                  ))}
+                </Stack>
+              )}
             </Paper>
           </Grid>
 
-          <Grid item xs={12} md={8}>
-            <Stack spacing={3}>
-              <Card sx={{ p: 3 }}>
-                <Typography variant="h6" fontWeight={700} gutterBottom>
-                  About Shop
+          <Grid item xs={12} md={7}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: 3,
+                borderRadius: 3,
+                border: '1px solid',
+                borderColor: 'divider',
+                height: '100%'
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                <RateReviewIcon color="primary" />
+                <Typography variant="h6" fontWeight={700}>
+                  Written Reviews ({reviews.length})
                 </Typography>
+              </Box>
+              {loadingReviews ? (
+                <CircularProgress size={24} />
+              ) : reviews.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
-                  {shop.description}
+                  No written reviews yet.
                 </Typography>
-              </Card>
-
-              <Card sx={{ p: 3 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    mb: 2
-                  }}
-                >
-                  <Typography variant="h6" fontWeight={700}>
-                    Social Media Links
-                  </Typography>
-                  <Button
-                    size="small"
-                    startIcon={<AddIcon />}
-                    onClick={(e) => setSocialMenuAnchor(e.currentTarget)}
-                  >
-                    Add Social
-                  </Button>
-                </Box>
-
-                <Menu
-                  anchorEl={socialMenuAnchor}
-                  open={Boolean(socialMenuAnchor)}
-                  onClose={() => setSocialMenuAnchor(null)}
-                >
-                  {['facebook', 'twitter', 'instagram', 'linkedin'].map((platform) => (
-                    <MenuItem
-                      key={platform}
-                      onClick={() => {
-                        setSocialMenuAnchor(null);
-                        setSocialDialog({ open: true, type: 'add', platform, url: '', index: -1 });
-                      }}
-                    >
-                      <ListItemIcon>{getSocialIcon(platform)}</ListItemIcon>
-                      {platform.charAt(0).toUpperCase() + platform.slice(1)}
-                    </MenuItem>
-                  ))}
-                </Menu>
-
-                {!shop.socialMediaLinks || shop.socialMediaLinks.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No social media links added yet.
-                  </Typography>
-                ) : (
-                  <Stack spacing={1}>
-                    {shop.socialMediaLinks.map((social, idx) => (
-                      <Box
-                        key={idx}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 1
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          {getSocialIcon(social.platform)}
-                          <Link
-                            href={social.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            variant="body2"
-                          >
-                            {social.platform}: {social.url}
-                          </Link>
-                        </Box>
-                        <Box>
-                          <Tooltip title="Edit">
-                            <IconButton
-                              size="small"
-                              onClick={() =>
-                                setSocialDialog({
-                                  open: true,
-                                  type: 'edit',
-                                  platform: social.platform,
-                                  url: social.url,
-                                  index: idx
-                                })
-                              }
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Delete">
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={() => handleDeleteSocial(idx)}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                      </Box>
-                    ))}
-                  </Stack>
-                )}
-              </Card>
-
-              <Card sx={{ p: 3 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                  <RateReviewIcon color="primary" />
-                  <Typography variant="h6" fontWeight={700}>
-                    Customer Reviews ({reviews.length})
-                  </Typography>
-                </Box>
-                {loadingReviews ? (
-                  <CircularProgress size={24} />
-                ) : reviews.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No customer reviews yet.
-                  </Typography>
-                ) : (
-                  <Stack spacing={2}>
-                    {reviews.map((rev) => (
-                      <Paper key={rev._id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                          <Typography variant="subtitle2" fontWeight={600}>
-                            {rev.userName}
-                          </Typography>
-                          <Rating value={rev.rating} size="small" readOnly />
-                        </Box>
-                        <Typography variant="body2" color="text.secondary">
-                          {rev.reviewText}
+              ) : (
+                <Stack spacing={2}>
+                  {reviews.map((rev) => (
+                    <Paper key={rev._id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                        <Typography variant="subtitle2" fontWeight={600}>
+                          {rev.userName}
                         </Typography>
-                      </Paper>
-                    ))}
-                  </Stack>
-                )}
-              </Card>
-            </Stack>
+                        <Rating value={rev.rating} size="small" readOnly />
+                      </Box>
+                      <Typography variant="body2" color="text.secondary">
+                        {rev.reviewText}
+                      </Typography>
+                    </Paper>
+                  ))}
+                </Stack>
+              )}
+            </Paper>
           </Grid>
         </Grid>
       </Container>

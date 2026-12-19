@@ -1,11 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type AIFeatureName =
-  | 'search'
-  | 'chat'
-  | 'review_summary'
-  | 'product_draft'
-  | 'vendor_analytics';
+  'search' | 'chat' | 'review_summary' | 'product_draft' | 'vendor_analytics';
 
 export interface IAiUsage extends Document {
   userId?: string;
@@ -34,4 +30,3 @@ const aiUsageSchema = new Schema<IAiUsage>({
 aiUsageSchema.index({ timestamp: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
 
 export default mongoose.model<IAiUsage>('AiUsage', aiUsageSchema);
-

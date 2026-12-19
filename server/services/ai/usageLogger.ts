@@ -19,4 +19,3 @@ export async function logAiUsage(params: {
     console.error('Failed to log AI usage:', err instanceof Error ? err.message : err);
   }
 }
-

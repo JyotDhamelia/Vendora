@@ -96,7 +96,8 @@ router.post(
     } catch (error) {
       if (error instanceof AIUnavailableError) {
         res.status(503).json({
-          message: 'AI description generator is currently unavailable. Please fill the fields manually.',
+          message:
+            'AI description generator is currently unavailable. Please fill the fields manually.',
           code: error.code
         });
         return;
@@ -111,8 +112,10 @@ router.get('/search', searchLimiter, async (req: Request, res: Response): Promis
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const category = typeof req.query.category === 'string' ? req.query.category.trim() : undefined;
-    const minPriceRaw = typeof req.query.minPrice === 'string' ? Number(req.query.minPrice) : undefined;
-    const maxPriceRaw = typeof req.query.maxPrice === 'string' ? Number(req.query.maxPrice) : undefined;
+    const minPriceRaw =
+      typeof req.query.minPrice === 'string' ? Number(req.query.minPrice) : undefined;
+    const maxPriceRaw =
+      typeof req.query.maxPrice === 'string' ? Number(req.query.maxPrice) : undefined;
     const limitRaw = typeof req.query.limit === 'string' ? Number(req.query.limit) : 12;
 
     if (!q) {
@@ -210,7 +213,8 @@ router.post(
     } catch (error) {
       if (error instanceof AIUnavailableError) {
         res.status(503).json({
-          message: 'AI analytics is currently unavailable. Your order dashboard remains active below.',
+          message:
+            'AI analytics is currently unavailable. Your order dashboard remains active below.',
           code: error.code
         });
         return;
@@ -222,4 +226,3 @@ router.post(
 );
 
 export default router;
-

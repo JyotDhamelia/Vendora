@@ -100,4 +100,3 @@ export function createApp(): express.Express {
 
   return app;
 }
-

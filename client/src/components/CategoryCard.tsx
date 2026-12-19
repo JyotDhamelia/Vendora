@@ -1,7 +1,8 @@
 import React from 'react';
-import { Card, CardMedia, Typography, Box } from '@mui/material';
+import { Card, Typography, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { Category } from '@vendora/shared';
+import SmoothImage from './common/SmoothImage';
 import { getMediaUrl } from '../utils/mediaUrl';
 
 interface CategoryCardProps {
@@ -19,7 +20,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({ category }) => {
         display: 'flex',
         flexDirection: 'column',
         cursor: 'pointer',
-        transition: 'all 0.3s ease',
+        transition: 'transform 0.25s ease, box-shadow 0.25s ease',
         '&:hover': {
           transform: 'translateY(-6px)',
           boxShadow: '0 8px 20px rgba(0,0,0,0.1)'
@@ -29,20 +30,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({ category }) => {
       }}
     >
       <Box sx={{ position: 'relative', height: 220 }}>
-        <CardMedia
-          component="img"
-          image={getMediaUrl(category.image)}
-          alt={category.name}
-          sx={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transition: 'transform 0.3s ease',
-            '&:hover': {
-              transform: 'scale(1.05)'
-            }
-          }}
-        />
+        <SmoothImage src={getMediaUrl(category.image)} alt={category.name} height={220} hoverZoom />
         <Box
           sx={{
             position: 'absolute',

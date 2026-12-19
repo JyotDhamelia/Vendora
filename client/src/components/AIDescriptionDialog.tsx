@@ -25,11 +25,7 @@ interface AIDescriptionDialogProps {
   currentCategory?: string;
   imageFile?: File | null;
   imageUrl?: string;
-  onApplyFields: (fields: {
-    name?: string;
-    description?: string;
-    category?: string;
-  }) => void;
+  onApplyFields: (fields: { name?: string; description?: string; category?: string }) => void;
 }
 
 const AIDescriptionDialog: React.FC<AIDescriptionDialogProps> = ({
@@ -127,9 +123,7 @@ const AIDescriptionDialog: React.FC<AIDescriptionDialogProps> = ({
               select
               label="Tone"
               value={tone}
-              onChange={(e) =>
-                setTone(e.target.value as 'professional' | 'friendly' | 'premium')
-              }
+              onChange={(e) => setTone(e.target.value as 'professional' | 'friendly' | 'premium')}
               sx={{ minWidth: 180 }}
             >
               <MenuItem value="professional">Professional</MenuItem>
@@ -153,7 +147,9 @@ const AIDescriptionDialog: React.FC<AIDescriptionDialogProps> = ({
               variant="contained"
               onClick={() => handleGenerate(false)}
               disabled={loading || !keywords.trim()}
-              startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
+              startIcon={
+                loading ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
+              }
             >
               {loading ? 'Generating...' : draft ? 'Generate Again' : 'Generate Draft'}
             </Button>
@@ -182,10 +178,7 @@ const AIDescriptionDialog: React.FC<AIDescriptionDialogProps> = ({
                     <Typography variant="caption" fontWeight={700} color="text.secondary">
                       TITLE
                     </Typography>
-                    <Button
-                      size="small"
-                      onClick={() => onApplyFields({ name: draft.title })}
-                    >
+                    <Button size="small" onClick={() => onApplyFields({ name: draft.title })}>
                       Apply
                     </Button>
                   </Stack>
@@ -203,9 +196,7 @@ const AIDescriptionDialog: React.FC<AIDescriptionDialogProps> = ({
                     </Typography>
                     <Button
                       size="small"
-                      onClick={() =>
-                        onApplyFields({ description: formatFullDescription(draft) })
-                      }
+                      onClick={() => onApplyFields({ description: formatFullDescription(draft) })}
                     >
                       Apply
                     </Button>
@@ -269,4 +260,3 @@ const AIDescriptionDialog: React.FC<AIDescriptionDialogProps> = ({
 };
 
 export default AIDescriptionDialog;
-

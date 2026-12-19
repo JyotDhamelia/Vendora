@@ -24,4 +24,3 @@ const productReviewSchema = new Schema<IProductReview>(
 productReviewSchema.index({ product: 1, user: 1 }, { unique: true });
 
 export default mongoose.model<IProductReview>('ProductReview', productReviewSchema);
-

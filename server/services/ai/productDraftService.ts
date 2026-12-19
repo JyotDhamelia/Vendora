@@ -1,8 +1,4 @@
-import {
-  ProductDraftOutput,
-  ProductDraftOutputSchema,
-  ProductDraftRequest
-} from '@vendora/shared';
+import { ProductDraftOutput, ProductDraftOutputSchema, ProductDraftRequest } from '@vendora/shared';
 import Category from '../../models/Category';
 import { AIImageInput, AIUnavailableError, getAIProvider } from './index';
 import { logAiUsage } from './usageLogger';
@@ -97,9 +93,9 @@ export async function generateProductDraft(
     );
 
     const matchedCategory = draft.suggestedCategory
-      ? validCategories.find(
+      ? (validCategories.find(
           (c) => c.toLowerCase() === draft.suggestedCategory!.trim().toLowerCase()
-        ) ?? null
+        ) ?? null)
       : null;
 
     await logAiUsage({
@@ -125,4 +121,3 @@ export async function generateProductDraft(
     throw err;
   }
 }
-

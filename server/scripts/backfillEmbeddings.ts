@@ -75,4 +75,3 @@ runBackfill().catch(async (err) => {
   await mongoose.disconnect().catch(() => undefined);
   process.exit(1);
 });
-

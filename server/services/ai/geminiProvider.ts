@@ -5,7 +5,8 @@ import { AIGenerateOptions, AIMessage, AIProvider, AIUnavailableError } from './
 
 function isTransientError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
-  const status = (err as { status?: number; statusCode?: number }).status ??
+  const status =
+    (err as { status?: number; statusCode?: number }).status ??
     (err as { statusCode?: number }).statusCode;
   if (status === 429 || (typeof status === 'number' && status >= 500)) {
     return true;
@@ -168,7 +169,10 @@ export class GeminiProvider implements AIProvider {
 
     const vectors = (response.embeddings || []).map((e) => e.values || []);
     if (vectors.length !== texts.length || vectors.some((v) => v.length === 0)) {
-      throw new AIUnavailableError('Invalid embedding response from provider', 'AI_INVALID_EMBEDDING');
+      throw new AIUnavailableError(
+        'Invalid embedding response from provider',
+        'AI_INVALID_EMBEDDING'
+      );
     }
     return vectors;
   }
@@ -177,7 +181,9 @@ export class GeminiProvider implements AIProvider {
     const cfg = getAIConfig();
     const started = Date.now();
     const { systemInstruction, contents } = buildContents(messages);
-    const mergedSystem = [options.systemInstruction, systemInstruction].filter(Boolean).join('\n\n');
+    const mergedSystem = [options.systemInstruction, systemInstruction]
+      .filter(Boolean)
+      .join('\n\n');
 
     const response = await withRetry(() =>
       withTimeout(
@@ -219,7 +225,9 @@ export class GeminiProvider implements AIProvider {
   ): Promise<T> {
     const cfg = getAIConfig();
     const { systemInstruction, contents } = buildContents(messages);
-    const mergedSystem = [options.systemInstruction, systemInstruction].filter(Boolean).join('\n\n');
+    const mergedSystem = [options.systemInstruction, systemInstruction]
+      .filter(Boolean)
+      .join('\n\n');
 
     const attempt = async (extraCorrection?: string): Promise<T> => {
       const started = Date.now();
@@ -281,7 +289,9 @@ export class GeminiProvider implements AIProvider {
     const cfg = getAIConfig();
     const started = Date.now();
     const { systemInstruction, contents } = buildContents(messages);
-    const mergedSystem = [options.systemInstruction, systemInstruction].filter(Boolean).join('\n\n');
+    const mergedSystem = [options.systemInstruction, systemInstruction]
+      .filter(Boolean)
+      .join('\n\n');
 
     const stream = await withRetry(() =>
       withTimeout(
@@ -319,4 +329,3 @@ export class GeminiProvider implements AIProvider {
     );
   }
 }
-

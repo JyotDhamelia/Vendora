@@ -1,20 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import {
-  Card,
-  CardContent,
-  CardMedia,
-  Typography,
-  Button,
-  Box,
-  Chip,
-  CircularProgress,
-  Skeleton
-} from '@mui/material';
+import { Card, CardContent, Typography, Button, Box, Chip, CircularProgress } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { Product } from '@vendora/shared';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { addToCart } from '../store/slices/cartSlice';
 import ProductQuickView from './ProductQuickView';
+import SmoothImage from './common/SmoothImage';
 import formatCurrency from '../utils/formatCurrency';
 import { getMediaUrl } from '../utils/mediaUrl';
 
@@ -27,12 +18,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const [loading, setLoading] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
-
-  const handleImageLoad = useCallback(() => {
-    setImageLoaded(true);
-  }, []);
 
   const handleCardClick = useCallback(() => {
     setQuickViewOpen(true);
@@ -75,39 +61,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           overflow: 'hidden'
         }}
       >
-        <Box sx={{ position: 'relative', pt: '100%' }}>
-          {!imageLoaded && (
-            <Skeleton
-              variant="rectangular"
-              sx={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%'
-              }}
-              animation="wave"
-            />
-          )}
-          <CardMedia
-            component="img"
-            image={getMediaUrl(product.image)}
+        <Box sx={{ position: 'relative' }}>
+          <SmoothImage
+            src={getMediaUrl(product.image)}
             alt={product.name}
-            onLoad={handleImageLoad}
-            onError={handleImageLoad}
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              transition: 'transform 0.3s ease',
-              '&:hover': {
-                transform: 'scale(1.05)'
-              },
-              display: imageLoaded ? 'block' : 'none'
-            }}
+            aspectRatio="1 / 1"
+            hoverZoom
           />
           <Chip
             label={product.category}
@@ -116,7 +75,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               position: 'absolute',
               top: 12,
               right: 12,
-              backgroundColor: 'rgba(255,255,255,0.9)',
+              backgroundColor: 'rgba(255,255,255,0.92)',
               fontWeight: 500,
               zIndex: 1
             }}

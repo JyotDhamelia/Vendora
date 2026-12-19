@@ -133,4 +133,3 @@ export interface AIStatusResponse {
   description: boolean;
   analytics: boolean;
 }
-

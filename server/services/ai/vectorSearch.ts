@@ -86,10 +86,7 @@ async function vectorSearchMemory(
 
   const filtered = entries.filter(({ doc }) => {
     if (filters.onlyActive !== false && !doc.isActive) return false;
-    if (
-      filters.category &&
-      doc.category.toLowerCase() !== filters.category.trim().toLowerCase()
-    ) {
+    if (filters.category && doc.category.toLowerCase() !== filters.category.trim().toLowerCase()) {
       return false;
     }
     if (filters.vendorId && String(doc.vendor) !== filters.vendorId) {
@@ -188,4 +185,3 @@ export async function vectorSearch(
   }
   return vectorSearchMemory(queryEmbedding, filters, limit);
 }
-

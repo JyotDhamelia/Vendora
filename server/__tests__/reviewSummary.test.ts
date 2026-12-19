@@ -166,4 +166,3 @@ describe('F2: Product Reviews & AI Review Summaries', () => {
     expect(summaryRes.status).toBe(204);
   });
 });
-

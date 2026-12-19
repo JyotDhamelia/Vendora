@@ -37,7 +37,9 @@ describe('F3: POST /api/ai/product-draft', () => {
   });
 
   it('rejects unauthenticated requests with 401 and customer role with 403', async () => {
-    const unauth = await request(app).post('/api/ai/product-draft').send({ keywords: 'running shoes' });
+    const unauth = await request(app)
+      .post('/api/ai/product-draft')
+      .send({ keywords: 'running shoes' });
     expect(unauth.status).toBe(401);
 
     const customer = await User.create({
@@ -121,4 +123,3 @@ describe('F3: POST /api/ai/product-draft', () => {
     expect(res.body.message).toBeDefined();
   });
 });
-

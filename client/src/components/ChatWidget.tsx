@@ -166,9 +166,7 @@ const ChatWidget: React.FC = () => {
               );
             } else if (eventName === 'products' && payload.products) {
               setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantId ? { ...m, products: payload.products } : m
-                )
+                prev.map((m) => (m.id === assistantId ? { ...m, products: payload.products } : m))
               );
             } else if (eventName === 'error') {
               setError(payload.message || 'Assistant is unavailable, try search.');
@@ -180,9 +178,7 @@ const ChatWidget: React.FC = () => {
       }
     } catch {
       setError('Assistant is unavailable, try search.');
-      setMessages((prev) =>
-        prev.filter((m) => !(m.id === assistantId && !m.content))
-      );
+      setMessages((prev) => prev.filter((m) => !(m.id === assistantId && !m.content)));
     } finally {
       setStreaming(false);
     }
@@ -297,7 +293,8 @@ const ChatWidget: React.FC = () => {
                       }}
                     >
                       <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                        {msg.content || (streaming && msg.role === 'assistant' ? 'Thinking...' : '')}
+                        {msg.content ||
+                          (streaming && msg.role === 'assistant' ? 'Thinking...' : '')}
                       </Typography>
                     </Paper>
 
@@ -315,7 +312,9 @@ const ChatWidget: React.FC = () => {
                               alt={p.name}
                               sx={{ width: 64, height: 64, objectFit: 'cover' }}
                             />
-                            <CardContent sx={{ py: 1, px: 1.5, '&:last-child': { pb: 1 }, flex: 1 }}>
+                            <CardContent
+                              sx={{ py: 1, px: 1.5, '&:last-child': { pb: 1 }, flex: 1 }}
+                            >
                               <Typography
                                 variant="body2"
                                 fontWeight={600}
@@ -326,7 +325,12 @@ const ChatWidget: React.FC = () => {
                               >
                                 {p.name}
                               </Typography>
-                              <Typography variant="caption" color="primary" display="block" fontWeight={700}>
+                              <Typography
+                                variant="caption"
+                                color="primary"
+                                display="block"
+                                fontWeight={700}
+                              >
                                 {formatCurrency(p.price)}
                               </Typography>
                             </CardContent>
@@ -384,4 +388,3 @@ const ChatWidget: React.FC = () => {
 };
 
 export default ChatWidget;
-

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AppBar,
   Toolbar,
@@ -130,8 +131,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
   userEmail,
   userRole
 }) => {
-  const [hasShop, setHasShop] = useState(false);
-  const [shopId, setShopId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [notification, setNotification] = useState<{
     open: boolean;
@@ -143,26 +143,24 @@ const UserMenu: React.FC<UserMenuProps> = ({
     severity: 'success'
   });
 
-  useEffect(() => {
-    if (open && userRole === 'vendor') {
-      const checkShop = async () => {
-        try {
-          const token = localStorage.getItem('token');
-          if (!token) return;
+  const { data: myShop = null } = useQuery({
+    queryKey: ['my-shop', userEmail],
+    queryFn: async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return null;
+        const response = await axiosClient.get<Shop>('/api/shops/my-shop');
+        return response.data || null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: userRole === 'vendor',
+    staleTime: 5 * 60 * 1000
+  });
 
-          const response = await axiosClient.get<Shop>('/api/shops/my-shop');
-          setHasShop(!!response.data);
-          if (response.data && response.data._id) {
-            setShopId(response.data._id);
-          }
-        } catch {
-          setHasShop(false);
-        }
-      };
-
-      checkShop();
-    }
-  }, [open, userRole]);
+  const hasShop = Boolean(myShop);
+  const shopId = myShop?._id || null;
 
   const handleCloseNotification = () => {
     setNotification((prev) => ({ ...prev, open: false }));
@@ -174,7 +172,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
     try {
       await axiosClient.delete(`/api/shops/${shopId}`);
       setDeleteDialog(false);
-      setHasShop(false);
+      queryClient.setQueryData(['my-shop', userEmail], null);
       handleClose();
       setNotification({ open: true, message: 'Shop deleted successfully', severity: 'success' });
       setTimeout(() => {

@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Chip,
-  CircularProgress,
   FormControlLabel,
   Grid,
+  LinearProgress,
   Stack,
   Switch,
   Typography
@@ -13,16 +13,14 @@ import {
 import SearchOffIcon from '@mui/icons-material/SearchOff';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import {
-  performSearch,
-  setAISearchEnabled,
-  setSearchQuery
-} from '../store/slices/searchSlice';
+import { performSearch, setAISearchEnabled, setSearchQuery } from '../store/slices/searchSlice';
 import ProductCard from '../components/ProductCard';
 import ShopCard from '../components/ShopCard';
 import CategoryCard from '../components/CategoryCard';
 import PageContainer from '../components/layout/PageContainer';
+import PageHeader from '../components/layout/PageHeader';
 import EmptyState from '../components/common/EmptyState';
+import { ProductGridSkeleton } from '../components/common/PageSkeletons';
 import { useAIStatus } from '../hooks/useAIStatus';
 
 const TABS = [
@@ -80,166 +78,158 @@ const SearchResults: React.FC = () => {
     navigate(`${location.pathname}?${params.toString()}`);
   };
 
-  if (loading) {
-    return (
-      <PageContainer>
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 10, gap: 2 }}>
-          <CircularProgress />
-          {aiStatus.search && aiEnabled && (
-            <Typography variant="body2" color="text.secondary">
-              Searching with AI...
-            </Typography>
-          )}
-        </Box>
-      </PageContainer>
-    );
-  }
-
   const hasProducts = searchResults.products.length > 0;
   const hasShops = searchResults.shops.length > 0;
   const hasCategories = searchResults.categories.length > 0;
   const hasAny = hasProducts || hasShops || hasCategories;
 
   return (
-    <PageContainer>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        gap={1.5}
-        sx={{ mb: 2 }}
-      >
-        <Box>
-          <Typography variant="h4" fontWeight={700} gutterBottom>
-            Search Results for "{searchQuery}"
-          </Typography>
-          {actualMode === 'ai' && (
-            <Stack direction="row" alignItems="center" gap={0.75}>
-              <AutoAwesomeIcon fontSize="small" color="primary" />
-              <Typography variant="caption" color="primary" fontWeight={600}>
-                Semantic AI results
-              </Typography>
-            </Stack>
-          )}
-        </Box>
-
-        {aiStatus.search && (
-          <FormControlLabel
-            control={
-              <Switch
-                checked={aiEnabled}
-                onChange={(e) => dispatch(setAISearchEnabled(e.target.checked))}
-                color="primary"
-              />
-            }
-            label="AI Search"
-          />
+    <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+      <PageHeader
+        title={`Search Results for "${searchQuery}"`}
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Search' }]}
+        maxWidth="xl"
+        action={
+          aiStatus.search ? (
+            <FormControlLabel
+              sx={{ mr: 0 }}
+              control={
+                <Switch
+                  checked={aiEnabled}
+                  onChange={(e) => dispatch(setAISearchEnabled(e.target.checked))}
+                  color="primary"
+                />
+              }
+              label="AI Search"
+            />
+          ) : undefined
+        }
+      />
+      <PageContainer sx={{ py: 3 }}>
+        {loading && hasAny && <LinearProgress sx={{ mb: 2, height: 3, borderRadius: 2 }} />}
+        {actualMode === 'ai' && (
+          <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 2 }}>
+            <AutoAwesomeIcon fontSize="small" color="primary" />
+            <Typography variant="caption" color="primary" fontWeight={600}>
+              Semantic AI results
+            </Typography>
+          </Stack>
         )}
-      </Stack>
 
-      {(appliedFilters.minPrice !== undefined ||
-        appliedFilters.maxPrice !== undefined ||
-        appliedFilters.category) && (
-        <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 2 }}>
-          {appliedFilters.minPrice !== undefined && (
+        {(appliedFilters.minPrice !== undefined ||
+          appliedFilters.maxPrice !== undefined ||
+          appliedFilters.category) && (
+          <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 2 }}>
+            {appliedFilters.minPrice !== undefined && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={`Min ₹${appliedFilters.minPrice}`}
+                onDelete={() => handleRemoveFilter('minPrice')}
+              />
+            )}
+            {appliedFilters.maxPrice !== undefined && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={`Under ₹${appliedFilters.maxPrice}`}
+                onDelete={() => handleRemoveFilter('maxPrice')}
+              />
+            )}
+            {appliedFilters.category && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={`Category: ${appliedFilters.category}`}
+                onDelete={() => handleRemoveFilter('category')}
+              />
+            )}
+          </Stack>
+        )}
+
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 4 }}>
+          {TABS.map((tab) => (
             <Chip
-              size="small"
-              color="primary"
-              variant="outlined"
-              label={`Min ₹${appliedFilters.minPrice}`}
-              onDelete={() => handleRemoveFilter('minPrice')}
+              key={tab.id}
+              label={tab.label}
+              color={activeTab === tab.id ? 'primary' : 'default'}
+              variant={activeTab === tab.id ? 'filled' : 'outlined'}
+              onClick={() => handleTabChange(tab.id)}
             />
-          )}
-          {appliedFilters.maxPrice !== undefined && (
-            <Chip
-              size="small"
-              color="primary"
-              variant="outlined"
-              label={`Under ₹${appliedFilters.maxPrice}`}
-              onDelete={() => handleRemoveFilter('maxPrice')}
-            />
-          )}
-          {appliedFilters.category && (
-            <Chip
-              size="small"
-              color="primary"
-              variant="outlined"
-              label={`Category: ${appliedFilters.category}`}
-              onDelete={() => handleRemoveFilter('category')}
-            />
-          )}
-        </Stack>
-      )}
-
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 4 }}>
-        {TABS.map((tab) => (
-          <Chip
-            key={tab.id}
-            label={tab.label}
-            color={activeTab === tab.id ? 'primary' : 'default'}
-            variant={activeTab === tab.id ? 'filled' : 'outlined'}
-            onClick={() => handleTabChange(tab.id)}
-          />
-        ))}
-      </Box>
-
-      {!hasAny ? (
-        <EmptyState
-          icon={SearchOffIcon}
-          title="No results found"
-          description="Try a different search term or browse our product catalog."
-          actionLabel="Browse Products"
-          onAction={() => navigate('/products')}
-        />
-      ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          {(activeTab === 'all' || activeTab === 'products') && hasProducts && (
-            <Box>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
-                Products ({searchResults.products.length})
-              </Typography>
-              <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
-                {searchResults.products.map((product) => (
-                  <Grid item xs={6} sm={4} md={3} key={product._id}>
-                    <ProductCard product={product} />
-                  </Grid>
-                ))}
-              </Grid>
-            </Box>
-          )}
-
-          {(activeTab === 'all' || activeTab === 'shops') && hasShops && (
-            <Box>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
-                Shops ({searchResults.shops.length})
-              </Typography>
-              <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
-                {searchResults.shops.map((shop) => (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={shop._id}>
-                    <ShopCard shop={shop} />
-                  </Grid>
-                ))}
-              </Grid>
-            </Box>
-          )}
-
-          {(activeTab === 'all' || activeTab === 'categories') && hasCategories && (
-            <Box>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
-                Categories ({searchResults.categories.length})
-              </Typography>
-              <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
-                {searchResults.categories.map((category) => (
-                  <Grid item xs={6} sm={4} md={3} key={category._id}>
-                    <CategoryCard category={category} />
-                  </Grid>
-                ))}
-              </Grid>
-            </Box>
-          )}
+          ))}
         </Box>
-      )}
-    </PageContainer>
+
+        {loading && !hasAny ? (
+          <ProductGridSkeleton count={8} />
+        ) : !hasAny ? (
+          <EmptyState
+            icon={SearchOffIcon}
+            title="No results found"
+            description="Try a different search term or browse our product catalog."
+            actionLabel="Browse Products"
+            onAction={() => navigate('/products')}
+          />
+        ) : (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 5,
+              opacity: loading ? 0.65 : 1,
+              transition: 'opacity 0.15s ease'
+            }}
+          >
+            {(activeTab === 'all' || activeTab === 'products') && hasProducts && (
+              <Box>
+                <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                  Products ({searchResults.products.length})
+                </Typography>
+                <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
+                  {searchResults.products.map((product) => (
+                    <Grid item xs={6} sm={4} md={3} key={product._id}>
+                      <ProductCard product={product} />
+                    </Grid>
+                  ))}
+                </Grid>
+              </Box>
+            )}
+
+            {(activeTab === 'all' || activeTab === 'shops') && hasShops && (
+              <Box>
+                <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                  Shops ({searchResults.shops.length})
+                </Typography>
+                <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
+                  {searchResults.shops.map((shop) => (
+                    <Grid item xs={12} sm={6} md={4} lg={3} key={shop._id}>
+                      <ShopCard shop={shop} />
+                    </Grid>
+                  ))}
+                </Grid>
+              </Box>
+            )}
+
+            {(activeTab === 'all' || activeTab === 'categories') && hasCategories && (
+              <Box>
+                <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                  Categories ({searchResults.categories.length})
+                </Typography>
+                <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
+                  {searchResults.categories.map((category) => (
+                    <Grid item xs={6} sm={4} md={3} key={category._id}>
+                      <CategoryCard category={category} />
+                    </Grid>
+                  ))}
+                </Grid>
+              </Box>
+            )}
+          </Box>
+        )}
+      </PageContainer>
+    </Box>
   );
 };
 

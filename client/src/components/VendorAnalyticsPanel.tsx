@@ -216,4 +216,3 @@ const VendorAnalyticsPanel: React.FC = () => {
 };
 
 export default VendorAnalyticsPanel;
-

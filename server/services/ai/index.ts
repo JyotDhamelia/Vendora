@@ -32,8 +32,10 @@ export function getAIProvider(): AIProvider {
     return cachedProvider.instance;
   }
 
-  throw new AIUnavailableError(`Unsupported AI provider: ${cfg.provider}`, 'AI_UNSUPPORTED_PROVIDER');
+  throw new AIUnavailableError(
+    `Unsupported AI provider: ${cfg.provider}`,
+    'AI_UNSUPPORTED_PROVIDER'
+  );
 }
 
 export * from './types';
-

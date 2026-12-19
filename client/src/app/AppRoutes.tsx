@@ -1,22 +1,23 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Box, CircularProgress } from '@mui/material';
 import ProtectedRoute from '../components/ProtectedRoute';
+import { PageRouteFallback } from '../components/common/PageSkeletons';
 import { useAppSelector } from '../store/hooks';
+import Home from '../pages/Home';
+import Products from '../pages/Products';
+import ProductDetail from '../pages/ProductDetail';
+import Categories from '../pages/Categories';
+import Shops from '../pages/Shops';
+import ShopDetails from '../pages/ShopDetails';
+import SearchResults from '../pages/SearchResults';
+import Login from '../pages/Login';
+import Register from '../pages/Register';
 
-const Home = lazy(() => import('../pages/Home'));
-const Login = lazy(() => import('../pages/Login'));
-const Register = lazy(() => import('../pages/Register'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
 const Profile = lazy(() => import('../pages/Profile'));
-const Products = lazy(() => import('../pages/Products'));
-const Categories = lazy(() => import('../pages/Categories'));
 const CreateShop = lazy(() => import('../pages/CreateShop'));
 const EditShop = lazy(() => import('../pages/EditShop'));
-const ShopDetails = lazy(() => import('../pages/ShopDetails'));
-const Shops = lazy(() => import('../pages/Shops'));
 const MyShop = lazy(() => import('../pages/MyShop'));
-const ProductDetail = lazy(() => import('../pages/ProductDetail'));
 const TermsAndConditions = lazy(() => import('../pages/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/PrivacyPolicy'));
 const AddProduct = lazy(() => import('../pages/AddProduct'));
@@ -26,13 +27,12 @@ const FAQ = lazy(() => import('../pages/FAQ'));
 const Checkout = lazy(() => import('../pages/Checkout'));
 const Orders = lazy(() => import('../pages/Orders'));
 const VendorOrders = lazy(() => import('../pages/VendorOrders'));
-const SearchResults = lazy(() => import('../pages/SearchResults'));
 
 const AuthRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { user, loading } = useAppSelector((state) => state.auth);
 
   if (loading) {
-    return null;
+    return <PageRouteFallback />;
   }
 
   if (user) {
@@ -42,21 +42,8 @@ const AuthRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => 
   return children;
 };
 
-const RouteFallback: React.FC = () => (
-  <Box
-    sx={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      minHeight: '50vh'
-    }}
-  >
-    <CircularProgress />
-  </Box>
-);
-
 const AppRoutes: React.FC = () => (
-  <Suspense fallback={<RouteFallback />}>
+  <Suspense fallback={<PageRouteFallback />}>
     <Routes>
       <Route path="/" element={<Home />} />
 

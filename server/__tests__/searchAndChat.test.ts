@@ -158,4 +158,3 @@ describe('F1: Semantic Search & RAG Chat', () => {
     expect(res.text).toContain(String(p1._id));
   });
 });
-

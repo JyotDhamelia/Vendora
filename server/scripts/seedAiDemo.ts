@@ -116,7 +116,8 @@ async function seedDemo() {
       name: 'Vikram D.',
       email: 'vikram.demo@vendora.local',
       rating: 4,
-      comment: 'Solid value for the price. Slightly heavier than plastic tumblers but feels durable.'
+      comment:
+        'Solid value for the price. Slightly heavier than plastic tumblers but feels durable.'
     },
     {
       name: 'Ananya R.',
@@ -192,4 +193,3 @@ seedDemo().catch(async (err) => {
   await mongoose.disconnect().catch(() => undefined);
   process.exit(1);
 });
-

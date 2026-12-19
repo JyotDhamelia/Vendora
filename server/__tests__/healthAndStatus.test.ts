@@ -40,4 +40,3 @@ describe('Health and AI Status Endpoints', () => {
     expect(disabledRes.body.search).toBe(false);
   });
 });
-

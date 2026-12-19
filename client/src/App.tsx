@@ -1,8 +1,11 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { Provider } from 'react-redux';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { ThemeProvider, CssBaseline, Snackbar, Alert } from '@mui/material';
 import { store } from './store';
+import { queryClient } from './lib/queryClient';
 import { useAppDispatch, useAppSelector } from './store/hooks';
 import { closeCartNotification, fetchCart } from './store/slices/cartSlice';
 import { theme } from './theme';
@@ -10,6 +13,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AppRoutes from './app/AppRoutes';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import ScrollToTop from './components/common/ScrollToTop';
 import ChatWidget from './components/ChatWidget';
 
 const AppShell: React.FC = () => {
@@ -27,6 +31,7 @@ const AppShell: React.FC = () => {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
+        <ScrollToTop />
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
           <Navbar />
           <main style={{ flex: 1 }}>
@@ -53,9 +58,13 @@ const AppShell: React.FC = () => {
 function App() {
   return (
     <ErrorBoundary>
-      <Provider store={store}>
-        <AppShell />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <MotionConfig reducedMotion="user">
+          <Provider store={store}>
+            <AppShell />
+          </Provider>
+        </MotionConfig>
+      </QueryClientProvider>
     </ErrorBoundary>
   );
 }

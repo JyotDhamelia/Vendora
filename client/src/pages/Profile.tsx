@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Container,
   Typography,
@@ -6,8 +7,9 @@ import {
   Box,
   Chip,
   Grid,
-  Card,
-  CardContent,
+  Paper,
+  Divider,
+  Stack,
   Button,
   TextField,
   Dialog,
@@ -15,8 +17,7 @@ import {
   DialogContent,
   DialogActions,
   Snackbar,
-  Alert,
-  styled
+  Alert
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
 import EmailIcon from '@mui/icons-material/Email';
@@ -25,41 +26,16 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import PhoneIcon from '@mui/icons-material/Phone';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import EditIcon from '@mui/icons-material/Edit';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import StorefrontIcon from '@mui/icons-material/Storefront';
 import { AuthUser } from '@vendora/shared';
 import axiosClient from '../api/axiosClient';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { loginSuccess } from '../store/slices/authSlice';
-
-const ProfileWrapper = styled(Box)(({ theme }) => ({
-  backgroundColor: '#f5f7fa',
-  paddingTop: theme.spacing(2.5),
-  paddingBottom: theme.spacing(2)
-}));
-
-const ProfileCard = styled(Card)(({ theme }) => ({
-  maxWidth: 900,
-  margin: '0 auto',
-  borderRadius: theme.spacing(1.5),
-  boxShadow: '0 1px 15px rgba(0,0,0,0.04)',
-  overflow: 'hidden'
-}));
-
-const HeaderSection = styled(Box)(({ theme }) => ({
-  background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-  padding: theme.spacing(3, 2),
-  color: 'white',
-  textAlign: 'center',
-  position: 'relative'
-}));
-
-const InfoCard = styled(Card)(({ theme }) => ({
-  height: '100%',
-  borderRadius: theme.spacing(1.5),
-  boxShadow: '0 1px 8px rgba(0,0,0,0.03)',
-  border: '1px solid rgba(0,0,0,0.06)'
-}));
+import PageHeader from '../components/layout/PageHeader';
 
 const Profile: React.FC = () => {
+  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const [openDialog, setOpenDialog] = useState(false);
@@ -149,151 +125,182 @@ const Profile: React.FC = () => {
     }
   };
 
+  const infoRows = [
+    { icon: <PersonIcon fontSize="small" color="primary" />, label: 'Full Name', value: user.name },
+    {
+      icon: <EmailIcon fontSize="small" color="primary" />,
+      label: 'Primary Email',
+      value: user.email
+    },
+    {
+      icon: <PhoneIcon fontSize="small" color="primary" />,
+      label: 'Phone Number',
+      value: user.phone || 'Not provided'
+    },
+    {
+      icon: <LocationOnIcon fontSize="small" color="primary" />,
+      label: 'Street Address',
+      value: user.address?.street || 'Not provided'
+    },
+    {
+      icon: <EmailIcon fontSize="small" color="primary" />,
+      label: 'Secondary Email',
+      value: user.secondaryEmail || 'Not provided'
+    },
+    {
+      icon: <BadgeIcon fontSize="small" color="primary" />,
+      label: 'Account Role',
+      value: user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Customer'
+    },
+    {
+      icon: <CalendarTodayIcon fontSize="small" color="primary" />,
+      label: 'Member Since',
+      value: user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'Active'
+    }
+  ];
+
   return (
-    <ProfileWrapper>
-      <Container maxWidth="lg">
-        <ProfileCard>
-          <HeaderSection>
-            <Avatar
+    <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+      <PageHeader
+        title="My Profile"
+        subtitle="Manage your personal details, contact info, and account settings"
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Profile' }]}
+        maxWidth="lg"
+        action={
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={<EditIcon />}
+            onClick={handleEditClick}
+          >
+            Edit Profile
+          </Button>
+        }
+      />
+
+      <Container maxWidth="lg" sx={{ py: { xs: 3, md: 4 }, px: { xs: 2, sm: 3, md: 4 } }}>
+        <Grid container spacing={3}>
+          <Grid item xs={12} md={4}>
+            <Paper
+              elevation={0}
               sx={{
-                width: 84,
-                height: 84,
-                mx: 'auto',
-                mb: 1.5,
-                bgcolor: 'rgba(255,255,255,0.2)',
-                fontSize: '2rem',
-                fontWeight: 700
+                p: 3,
+                borderRadius: 3,
+                border: '1px solid',
+                borderColor: 'divider',
+                textAlign: 'center',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
-              {user.name ? user.name[0].toUpperCase() : 'U'}
-            </Avatar>
-            <Typography variant="h5" fontWeight={700}>
-              {user.name}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.9, mb: 1.5 }}>
-              {user.email}
-            </Typography>
-            <Chip
-              label={user.role ? user.role.toUpperCase() : 'CUSTOMER'}
-              size="small"
-              sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 600 }}
-            />
-            <Box sx={{ mt: 2 }}>
-              <Button
-                variant="outlined"
-                startIcon={<EditIcon />}
-                onClick={handleEditClick}
-                sx={{ color: 'white', borderColor: 'rgba(255,255,255,0.6)' }}
+              <Avatar
+                sx={{
+                  width: 88,
+                  height: 88,
+                  mb: 2,
+                  bgcolor: 'primary.main',
+                  fontSize: '2rem',
+                  fontWeight: 700
+                }}
               >
-                Edit Profile
-              </Button>
-            </Box>
-          </HeaderSection>
+                {user.name ? user.name[0].toUpperCase() : 'U'}
+              </Avatar>
+              <Typography variant="h6" fontWeight={700} gutterBottom>
+                {user.name}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mb: 1.5, wordBreak: 'break-all' }}
+              >
+                {user.email}
+              </Typography>
+              <Chip
+                label={user.role ? user.role.toUpperCase() : 'CUSTOMER'}
+                color="primary"
+                variant="outlined"
+                size="small"
+                sx={{ fontWeight: 600, mb: 2.5 }}
+              />
 
-          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={4}>
-                <InfoCard>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <PersonIcon color="primary" fontSize="small" />
-                      <Typography variant="caption" color="text.secondary">
-                        Full Name
-                      </Typography>
-                    </Box>
-                    <Typography variant="body1" fontWeight={600}>
-                      {user.name}
-                    </Typography>
-                  </CardContent>
-                </InfoCard>
-              </Grid>
+              <Divider sx={{ width: '100%', mb: 2.5 }} />
 
-              <Grid item xs={12} sm={6} md={4}>
-                <InfoCard>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <EmailIcon color="primary" fontSize="small" />
-                      <Typography variant="caption" color="text.secondary">
-                        Primary Email
-                      </Typography>
-                    </Box>
-                    <Typography variant="body1" fontWeight={600} sx={{ wordBreak: 'break-all' }}>
-                      {user.email}
-                    </Typography>
-                  </CardContent>
-                </InfoCard>
-              </Grid>
+              <Stack spacing={1} sx={{ width: '100%' }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  fullWidth
+                  startIcon={<ReceiptLongIcon />}
+                  onClick={() => navigate('/orders')}
+                >
+                  My Orders
+                </Button>
+                {user.role === 'vendor' && (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    fullWidth
+                    startIcon={<StorefrontIcon />}
+                    onClick={() => navigate('/my-shop')}
+                  >
+                    Vendor Dashboard
+                  </Button>
+                )}
+              </Stack>
+            </Paper>
+          </Grid>
 
-              <Grid item xs={12} sm={6} md={4}>
-                <InfoCard>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <PhoneIcon color="primary" fontSize="small" />
-                      <Typography variant="caption" color="text.secondary">
-                        Phone
-                      </Typography>
-                    </Box>
-                    <Typography variant="body1" fontWeight={600}>
-                      {user.phone || 'Not provided'}
-                    </Typography>
-                  </CardContent>
-                </InfoCard>
-              </Grid>
-
-              <Grid item xs={12} sm={6} md={4}>
-                <InfoCard>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <LocationOnIcon color="primary" fontSize="small" />
-                      <Typography variant="caption" color="text.secondary">
-                        Address
-                      </Typography>
-                    </Box>
-                    <Typography variant="body1" fontWeight={600}>
-                      {user.address?.street || 'Not provided'}
-                    </Typography>
-                  </CardContent>
-                </InfoCard>
-              </Grid>
-
-              <Grid item xs={12} sm={6} md={4}>
-                <InfoCard>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <BadgeIcon color="primary" fontSize="small" />
-                      <Typography variant="caption" color="text.secondary">
-                        Account Role
-                      </Typography>
-                    </Box>
-                    <Typography
-                      variant="body1"
-                      fontWeight={600}
-                      sx={{ textTransform: 'capitalize' }}
+          <Grid item xs={12} md={8}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: { xs: 2.5, sm: 3.5 },
+                borderRadius: 3,
+                border: '1px solid',
+                borderColor: 'divider',
+                height: '100%'
+              }}
+            >
+              <Typography variant="h6" fontWeight={700} sx={{ mb: 2.5 }}>
+                Account & Contact Details
+              </Typography>
+              <Grid container spacing={2.5}>
+                {infoRows.map((row) => (
+                  <Grid item xs={12} sm={6} key={row.label}>
+                    <Box
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: '#F8FAFC',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        height: '100%'
+                      }}
                     >
-                      {user.role || 'Customer'}
-                    </Typography>
-                  </CardContent>
-                </InfoCard>
-              </Grid>
-
-              <Grid item xs={12} sm={6} md={4}>
-                <InfoCard>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                      <CalendarTodayIcon color="primary" fontSize="small" />
-                      <Typography variant="caption" color="text.secondary">
-                        Member Since
+                      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0.75 }}>
+                        {row.icon}
+                        <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                          {row.label}
+                        </Typography>
+                      </Stack>
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        color={row.value === 'Not provided' ? 'text.secondary' : 'text.primary'}
+                        sx={{ wordBreak: 'break-word' }}
+                      >
+                        {row.value}
                       </Typography>
                     </Box>
-                    <Typography variant="body1" fontWeight={600}>
-                      {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'Active'}
-                    </Typography>
-                  </CardContent>
-                </InfoCard>
+                  </Grid>
+                ))}
               </Grid>
-            </Grid>
-          </CardContent>
-        </ProfileCard>
+            </Paper>
+          </Grid>
+        </Grid>
 
         <Dialog open={openDialog} onClose={handleClose} maxWidth="sm" fullWidth>
           <DialogTitle>Edit Profile</DialogTitle>
@@ -351,7 +358,7 @@ const Profile: React.FC = () => {
           </Alert>
         </Snackbar>
       </Container>
-    </ProfileWrapper>
+    </Box>
   );
 };
 

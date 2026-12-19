@@ -1,101 +1,61 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Container,
   Typography,
   Grid,
   Card,
   CardContent,
-  CardMedia,
   CardActionArea,
   Box,
   Rating,
-  CircularProgress,
   Alert,
   TextField,
-  InputAdornment,
-  Skeleton
+  InputAdornment
 } from '@mui/material';
 import { Search as SearchIcon } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Shop } from '@vendora/shared';
 import axiosClient from '../api/axiosClient';
+import SmoothImage from '../components/common/SmoothImage';
+import PageHeader from '../components/layout/PageHeader';
+import { ShopGridSkeleton } from '../components/common/PageSkeletons';
 import { getMediaUrl } from '../utils/mediaUrl';
 
 const Shops: React.FC = () => {
   const navigate = useNavigate();
-  const [shops, setShops] = useState<Shop[]>([]);
-  const [filteredShops, setFilteredShops] = useState<Shop[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [imageLoaded, setImageLoaded] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
-    const fetchShops = async () => {
-      try {
-        setLoading(true);
-        const response = await axiosClient.get<Shop[]>('/api/shops');
-        setShops(response.data);
-        setFilteredShops(response.data);
-      } catch {
-        setError('Failed to load shops. Please try again later.');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const {
+    data: shops = [],
+    isLoading,
+    isError
+  } = useQuery({
+    queryKey: ['shops'],
+    queryFn: async () => (await axiosClient.get<Shop[]>('/api/shops')).data,
+    staleTime: 5 * 60 * 1000
+  });
 
-    fetchShops();
-  }, []);
-
-  useEffect(() => {
+  const filteredShops = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) {
-      setFilteredShops(shops);
-    } else {
-      setFilteredShops(
-        shops.filter(
-          (shop) =>
-            shop.shopName.toLowerCase().includes(q) ||
-            (shop.description && shop.description.toLowerCase().includes(q))
-        )
-      );
-    }
+    if (!q) return shops;
+    return shops.filter(
+      (shop) =>
+        shop.shopName.toLowerCase().includes(q) ||
+        (shop.description && shop.description.toLowerCase().includes(q))
+    );
   }, [searchTerm, shops]);
 
-  const handleImageLoad = (shopId: string) => {
-    setImageLoaded((prev) => ({ ...prev, [shopId]: true }));
-  };
-
-  if (loading) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 3, textAlign: 'center' }}>
-        <CircularProgress size={30} />
-        <Typography variant="body2" sx={{ mt: 1 }}>
-          Loading shops...
-        </Typography>
-      </Container>
-    );
-  }
-
-  if (error) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
-        <Alert severity="error">{error}</Alert>
-      </Container>
-    );
-  }
-
   return (
-    <Box sx={{ backgroundColor: '#f8f9fa', minHeight: '100vh' }}>
-      <Box sx={{ py: 2, backgroundColor: 'white', borderBottom: '1px solid #eaeaea' }}>
-        <Container maxWidth="lg">
-          <Typography variant="h6" component="h1" sx={{ fontWeight: 600 }}>
-            Browse Shops
-          </Typography>
-        </Container>
-      </Box>
+    <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+      <PageHeader
+        title="Browse Shops"
+        subtitle="Explore independent storefronts and verified sellers on Vendora"
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Shops' }]}
+        maxWidth="xl"
+      />
 
-      <Container maxWidth="xl" sx={{ py: 3, px: { xs: 1.5, sm: 3, md: 4 } }}>
+      <Container maxWidth="xl" sx={{ py: 3, px: { xs: 2, sm: 3, md: 4 } }}>
         <Box sx={{ mb: 3 }}>
           <TextField
             fullWidth
@@ -114,7 +74,11 @@ const Shops: React.FC = () => {
           />
         </Box>
 
-        {filteredShops.length === 0 ? (
+        {isError ? (
+          <Alert severity="error">Failed to load shops. Please try again later.</Alert>
+        ) : isLoading ? (
+          <ShopGridSkeleton count={8} />
+        ) : filteredShops.length === 0 ? (
           <Alert severity="info">No shops found matching your search criteria.</Alert>
         ) : (
           <Grid container spacing={{ xs: 1.5, sm: 2.5 }}>
@@ -128,10 +92,10 @@ const Shops: React.FC = () => {
                     flexDirection: 'column',
                     borderRadius: 2,
                     overflow: 'hidden',
-                    transition: 'all 0.3s ease',
+                    transition: 'transform 0.25s ease, box-shadow 0.25s ease',
                     '&:hover': {
-                      transform: 'translateY(-6px)',
-                      boxShadow: '0 8px 20px rgba(0,0,0,0.1)'
+                      transform: 'translateY(-4px)',
+                      boxShadow: '0 8px 20px rgba(0,0,0,0.08)'
                     }
                   }}
                 >
@@ -144,37 +108,12 @@ const Shops: React.FC = () => {
                       alignItems: 'stretch'
                     }}
                   >
-                    <Box sx={{ position: 'relative', pt: '75%' }}>
-                      {!imageLoaded[shop._id] && (
-                        <Skeleton
-                          variant="rectangular"
-                          sx={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            height: '100%'
-                          }}
-                          animation="wave"
-                        />
-                      )}
-                      <CardMedia
-                        component="img"
-                        image={getMediaUrl(shop.profilePicture)}
-                        alt={shop.shopName}
-                        onLoad={() => handleImageLoad(shop._id)}
-                        onError={() => handleImageLoad(shop._id)}
-                        sx={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          display: imageLoaded[shop._id] ? 'block' : 'none'
-                        }}
-                      />
-                    </Box>
+                    <SmoothImage
+                      src={getMediaUrl(shop.profilePicture)}
+                      alt={shop.shopName}
+                      aspectRatio="4 / 3"
+                      hoverZoom
+                    />
                     <CardContent sx={{ flexGrow: 1 }}>
                       <Typography
                         variant="subtitle1"

@@ -21,13 +21,12 @@ const EmptyState: React.FC<EmptyStateProps> = ({
     <Paper
       elevation={0}
       sx={{
+        width: '100%',
         p: { xs: 3, sm: 5 },
         textAlign: 'center',
         borderRadius: 3,
         border: '1px solid',
-        borderColor: 'divider',
-        maxWidth: 520,
-        mx: 'auto'
+        borderColor: 'divider'
       }}
     >
       {Icon && (
@@ -39,7 +38,11 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         {title}
       </Typography>
       {description && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mb: 3, maxWidth: 460, mx: 'auto' }}
+        >
           {description}
         </Typography>
       )}

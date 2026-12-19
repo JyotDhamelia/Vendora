@@ -49,4 +49,3 @@ export function useAIStatus(): { status: AIStatusResponse; loaded: boolean } {
 
   return { status, loaded };
 }
-

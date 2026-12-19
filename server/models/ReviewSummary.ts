@@ -36,4 +36,3 @@ const reviewSummarySchema = new Schema<IReviewSummary>(
 );
 
 export default mongoose.model<IReviewSummary>('ReviewSummary', reviewSummarySchema);
-

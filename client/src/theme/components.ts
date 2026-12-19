@@ -5,12 +5,12 @@ const components: Components<Omit<Theme, 'components'>> = {
     styleOverrides: {
       html: {
         scrollBehavior: 'smooth',
-        overflowX: 'hidden'
+        scrollbarGutter: 'stable'
       },
       body: {
         backgroundColor: '#F8FAFC',
         color: '#0F172A',
-        overflowX: 'hidden',
+        overflowX: 'clip',
         fontVariantNumeric: 'tabular-nums'
       }
     }
@@ -70,6 +70,31 @@ const components: Components<Omit<Theme, 'components'>> = {
   MuiAppBar: {
     defaultProps: {
       elevation: 0
+    }
+  },
+  MuiModal: {
+    defaultProps: {
+      disableScrollLock: true
+    }
+  },
+  MuiPopover: {
+    defaultProps: {
+      disableScrollLock: true
+    }
+  },
+  MuiMenu: {
+    defaultProps: {
+      disableScrollLock: true
+    }
+  },
+  MuiDialog: {
+    defaultProps: {
+      disableScrollLock: true
+    }
+  },
+  MuiDrawer: {
+    defaultProps: {
+      disableScrollLock: true
     }
   }
 };

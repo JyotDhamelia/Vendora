@@ -10,10 +10,7 @@ import { uploadImageBuffer, deleteImageByUrl } from '../services/cloudinaryServi
 import ProductReview from '../models/ProductReview';
 import { createAIRateLimiter } from '../middleware/aiRateLimit';
 import { getOrTriggerReviewSummary } from '../services/ai/reviewSummaryService';
-import {
-  invalidateVectorCache,
-  scheduleProductEmbedding
-} from '../services/ai/embeddingService';
+import { invalidateVectorCache, scheduleProductEmbedding } from '../services/ai/embeddingService';
 
 const reviewSummaryLimiter = createAIRateLimiter('reviewSummary');
 
@@ -286,11 +283,7 @@ router.post(
 
       res.status(201).json({ review });
     } catch (error: unknown) {
-      if (
-        error &&
-        typeof error === 'object' &&
-        (error as { code?: number }).code === 11000
-      ) {
+      if (error && typeof error === 'object' && (error as { code?: number }).code === 11000) {
         res.status(409).json({ message: 'You have already reviewed this product' });
         return;
       }

@@ -187,4 +187,3 @@ export async function getOrTriggerReviewSummary(
   }
   return null;
 }
-

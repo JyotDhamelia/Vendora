@@ -78,10 +78,9 @@ export async function embedProductById(productId: string): Promise<boolean> {
     invalidateVectorCache();
     return true;
   } catch (err) {
-    await Product.updateOne(
-      { _id: productId },
-      { $set: { embeddingPendingRetry: true } }
-    ).catch(() => undefined);
+    await Product.updateOne({ _id: productId }, { $set: { embeddingPendingRetry: true } }).catch(
+      () => undefined
+    );
     console.warn(
       'Async product embedding failed, marked for retry:',
       err instanceof Error ? err.message : err
@@ -110,4 +109,3 @@ export async function retryPendingEmbeddings(limit = 10): Promise<number> {
   }
   return updated;
 }
-

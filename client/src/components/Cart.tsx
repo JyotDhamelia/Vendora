@@ -108,7 +108,7 @@ const Cart: React.FC = () => {
             </Typography>
           )}
 
-          {loading ? (
+          {loading && (!cart || !cart.items || cart.items.length === 0) ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', my: 4 }}>
               <CircularProgress />
             </Box>
@@ -117,7 +117,7 @@ const Cart: React.FC = () => {
               <Typography color="text.secondary">Your cart is empty</Typography>
             </Box>
           ) : (
-            <>
+            <Box sx={{ opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}>
               <List>
                 {cart.items.map((item) => {
                   const productId =
@@ -126,7 +126,11 @@ const Cart: React.FC = () => {
                     <ListItem
                       key={productId}
                       secondaryAction={
-                        <IconButton edge="end" onClick={() => handleRemoveItem(productId)}>
+                        <IconButton
+                          edge="end"
+                          disabled={loading}
+                          onClick={() => handleRemoveItem(productId)}
+                        >
                           <DeleteIcon />
                         </IconButton>
                       }
@@ -137,6 +141,7 @@ const Cart: React.FC = () => {
                           <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
                             <IconButton
                               size="small"
+                              disabled={loading}
                               onClick={() => handleUpdateQuantity(productId, item.quantity - 1)}
                             >
                               <RemoveIcon />
@@ -144,6 +149,7 @@ const Cart: React.FC = () => {
                             <Typography sx={{ mx: 1 }}>{item.quantity}</Typography>
                             <IconButton
                               size="small"
+                              disabled={loading}
                               onClick={() => handleUpdateQuantity(productId, item.quantity + 1)}
                             >
                               <AddIcon />
@@ -166,14 +172,26 @@ const Cart: React.FC = () => {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button variant="outlined" color="error" fullWidth onClick={handleEmptyCart}>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  fullWidth
+                  disabled={loading}
+                  onClick={handleEmptyCart}
+                >
                   Empty Cart
                 </Button>
-                <Button variant="contained" color="primary" fullWidth onClick={handleCheckout}>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  fullWidth
+                  disabled={loading}
+                  onClick={handleCheckout}
+                >
                   Checkout
                 </Button>
               </Box>
-            </>
+            </Box>
           )}
         </Box>
       </Drawer>

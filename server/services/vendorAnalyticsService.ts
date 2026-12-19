@@ -10,10 +10,7 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 export function getRevenueOrderMatch(): Record<string, unknown> {
   return {
     status: { $ne: 'cancelled' },
-    $or: [
-      { paymentStatus: 'completed' },
-      { paymentMethod: 'cod', status: 'delivered' }
-    ]
+    $or: [{ paymentStatus: 'completed' }, { paymentMethod: 'cod', status: 'delivered' }]
   };
 }
 
@@ -111,10 +108,7 @@ export async function getVendorOrders(vendorId: string) {
           : String(item.product);
       return productIdSet.has(prodId);
     });
-    const vendorSubtotal = vendorItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
+    const vendorSubtotal = vendorItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     return {
       ...order,
       items: vendorItems,
@@ -217,10 +211,7 @@ export async function executeVendorAnalyticsIntent(
       {
         $group: {
           _id: groupKey,
-          value:
-            intent.metric === 'average_rating'
-              ? { $avg: '$rating' }
-              : { $sum: 1 }
+          value: intent.metric === 'average_rating' ? { $avg: '$rating' } : { $sum: 1 }
         }
       },
       { $sort: { value: intent.sort === 'asc' ? 1 : -1 } },
@@ -236,10 +227,7 @@ export async function executeVendorAnalyticsIntent(
     return {
       interpretedAs,
       result: {
-        columns: [
-          groupKey ? intent.groupBy : 'scope',
-          metricLabels[intent.metric]
-        ],
+        columns: [groupKey ? intent.groupBy : 'scope', metricLabels[intent.metric]],
         rows: formatted
       },
       chartHint: groupKey && formatted.length > 0 ? 'bar' : 'none',
@@ -361,4 +349,3 @@ export async function executeVendorAnalyticsIntent(
     rawRows: formatted
   };
 }
-
